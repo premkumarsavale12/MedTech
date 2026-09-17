@@ -7,6 +7,8 @@ import Pagination from '../../components/ui/Pagination';
 import SearchFilter from '../../components/ui/SearchFilter';
 import { Plus, Edit, Trash2, Activity, Upload, Download, FileSpreadsheet, X, CheckCircle, AlertTriangle } from 'lucide-react';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://med-soft-backend.onrender.com').replace(/\/$/, '');
+
 const ProductList = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -91,7 +93,7 @@ const ProductList = () => {
   const downloadTemplate = async (format = 'xlsx') => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`/api/products/template/csv?format=${format}`, {
+      const response = await fetch(`${API_BASE_URL}/api/products/template/csv?format=${format}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!response.ok) throw new Error('Failed to download template');
@@ -170,7 +172,7 @@ const ProductList = () => {
           </button>
 
           <a
-            href="/api/products/export/csv"
+            href={`${API_BASE_URL}/api/products/export/csv`}
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-semibold transition-colors"

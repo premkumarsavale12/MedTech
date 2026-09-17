@@ -6,6 +6,8 @@ import Input from '../../components/form/Input';
 import Select from '../../components/form/Select';
 import Loading from '../../components/ui/Loading';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://med-soft-backend.onrender.com').replace(/\/$/, '');
+
 const emptyBusinessValues = {
   businessName: '',
   ownerName: '',
@@ -200,7 +202,7 @@ const BusinessSetup = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Business Logo (Optional)</label>
               {existingLogo && (
-                <img src={`http://localhost:5000${existingLogo}`} alt="Logo" className="h-16 mb-2 object-contain" />
+                <img src={`${API_BASE_URL}${existingLogo}`} alt="Logo" className="h-16 mb-2 object-contain" />
               )}
               <input type="file" accept="image/*" {...register('logo')} className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
             </div>
@@ -208,7 +210,7 @@ const BusinessSetup = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Authorized Signature (Optional)</label>
               {existingSignature && (
-                <img src={`http://localhost:5000${existingSignature}`} alt="Signature" className="h-16 mb-2 object-contain" />
+                <img src={`${API_BASE_URL}${existingSignature}`} alt="Signature" className="h-16 mb-2 object-contain" />
               )}
               <input type="file" accept="image/*" {...register('signature')} className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
             </div>
