@@ -13,6 +13,7 @@ import ForgotPassword from './pages/auth/ForgotPassword';
 import ResetPassword from './pages/auth/ResetPassword';
 import Profile from './pages/Profile';
 import BusinessSetup from './pages/business/BusinessSetup';
+import NotFound from './pages/NotFound';
 
 // Inventory Pages
 import ProductList from './pages/inventory/ProductList';
@@ -112,8 +113,14 @@ function AppRoutes() {
           <Route path="/reports/inventory" element={<InventoryReports />} />
           <Route path="/reports/payments" element={<PaymentReports />} />
           <Route path="/reports/gst" element={<GSTReports />} />
+
+          {/* Catch-all route for unknown frontend paths */}
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Route>
+
+      {/* Catch-all outside protected area */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
