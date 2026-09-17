@@ -1,0 +1,217 @@
+import React, { useEffect, useState } from 'react';
+import api from '../../utils/axios';
+import toast from 'react-hot-toast';
+import Table from '../../components/ui/Table';
+import Pagination from '../../components/ui/Pagination';
+import { PlusCircle, DollarSign, X } from 'lucide-react';
+
+const ExpenseList = () => {
+  const [expenses, setExpenses] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalAmount, setTotalAmount] = useState(0);
+
+  // Modal
+  const [showModal, setShowModal] = useState(false);
+  const [formData, setFormData] = useState({
+    categoryId: '', categoryName: '', amount: '', paymentMode: 'cash', referenceNumber: '', notes: ''
+  });
+  const [submitting, setSubmitting] = useState(false);
+
+  const fetchExpenses = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get('/expenses', {
+        params: { categoryId: selectedCategory, page, limit: 15 }
+      });
+      setExpenses(res.data.expenses || []);
+      setTotalPages(res.data.totalPages || 1);
+      setTotalAmount(res.data.totalAmount || 0);
+    } catch { } finally { setLoading(false); }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const res = await api.get('/expenses/categories');
+      setCategories(res.data.categories || []);
+    } catch { }
+  };
+
+  useEffect(() => {
+    fetchExpenses();
+    fetchCategories();
+  }, [selectedCategory, page]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const cat = categories.find(c => c._id === formData.categoryId);
+      const payload = {
+        ...formData,
+        categoryName: cat?.name || 'General'
+      };
+      const res = await api.post('/expenses', payload);
+      toast.success(res.message || 'Expense recorded successfully');
+      setShowModal(false);
+      setFormData({ categoryId: '', categoryName: '', amount: '', paymentMode: 'cash', referenceNumber: '', notes: '' });
+      fetchExpenses();
+    } catch { } finally { setSubmitting(false); }
+  };
+
+  const columns = [
+    { header: 'Expense #', cell: r => <span className="font-mono font-semibold text-blue-600">{r.expenseNumber}</span> },
+    { header: 'Date', cell: r => new Date(r.date || r.createdAt).toLocaleDateString('en-IN') },
+    { header: 'Category', cell: r => <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">{r.categoryName}</span> },
+    { header: 'Mode', cell: r => <span className="uppercase text-xs font-medium text-gray-600">{r.paymentMode}</span> },
+    { header: 'Notes', key: 'notes', cell: r => r.notes || '-' },
+    { header: 'Amount (₹)', cell: r => <span className="font-bold text-sm text-red-600">₹{Number(r.amount || 0).toLocaleString('en-IN')}</span> }
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Business Expenses</h1>
+          <p className="text-xs text-gray-500 mt-0.5">Track daily operational costs, rent, electricity, and salaries</p>
+        </div>
+        <button
+          onClick={() => setShowModal(true)}
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
+        >
+          <PlusCircle className="w-3.5 h-3.5" /> Record Expense
+        </button>
+      </div>
+
+      {/* Filter and Total bar */}
+      <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <label className="text-xs text-gray-500">Filter Category:</label>
+          <select
+            value={selectedCategory}
+            onChange={e => setSelectedCategory(e.target.value)}
+            className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-1 focus:ring-blue-500"
+          >
+            <option value="">All Categories</option>
+            {categories.map(c => (
+              <option key={c._id} value={c._id}>{c.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="text-xs">
+          <span className="text-gray-500 mr-2">Total Expenses:</span>
+          <span className="text-base font-bold text-red-600">₹{totalAmount.toLocaleString('en-IN')}</span>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="py-12 text-center text-xs text-gray-400">Loading expenses...</div>
+      ) : (
+        <Table columns={columns} data={expenses} />
+      )}
+
+      {totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      )}
+
+      {/* Record Expense Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
+              <h2 className="text-sm font-bold text-gray-900">Record Operational Expense</h2>
+              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <form onSubmit={handleSubmit} className="p-6 space-y-3.5 text-xs">
+              <div>
+                <label className="block text-gray-600 font-medium mb-1">Expense Category *</label>
+                <select
+                  required
+                  value={formData.categoryId}
+                  onChange={e => setFormData({ ...formData, categoryId: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"
+                >
+                  <option value="">-- Select Category --</option>
+                  {categories.map(c => (
+                    <option key={c._id} value={c._id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-gray-600 font-medium mb-1">Amount (₹) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  value={formData.amount}
+                  onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-base font-bold text-gray-900"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Payment Mode</label>
+                  <select
+                    value={formData.paymentMode}
+                    onChange={e => setFormData({ ...formData, paymentMode: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="upi">UPI</option>
+                    <option value="bank">Bank</option>
+                    <option value="card">Card</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Ref / Receipt #</label>
+                  <input
+                    type="text"
+                    value={formData.referenceNumber}
+                    onChange={e => setFormData({ ...formData, referenceNumber: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-gray-600 font-medium mb-1">Notes / Description</label>
+                <textarea
+                  rows={2}
+                  value={formData.notes}
+                  onChange={e => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="e.g. Paid office rent for the month"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg resize-none"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-gray-100 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {submitting ? 'Saving...' : 'Save Expense ✓'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ExpenseList;

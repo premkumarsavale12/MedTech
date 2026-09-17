@@ -1,0 +1,132 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import DashboardLayout from './layouts/DashboardLayout';
+import ProtectedRoute from './components/layout/ProtectedRoute';
+
+// Core Pages
+import Dashboard from './pages/Dashboard';
+import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
+import Profile from './pages/Profile';
+import BusinessSetup from './pages/business/BusinessSetup';
+
+// Inventory Pages
+import ProductList from './pages/inventory/ProductList';
+import ProductForm from './pages/inventory/ProductForm';
+import StockHistory from './pages/inventory/StockHistory';
+
+// Sales Pages
+import POS from './pages/sales/POS';
+import SalesHistory from './pages/sales/SalesHistory';
+import InvoiceView from './pages/sales/InvoiceView';
+import SalesReturnList from './pages/sales/SalesReturnList';
+
+// Purchase Pages
+import PurchaseList from './pages/purchases/PurchaseList';
+import PurchaseForm from './pages/purchases/PurchaseForm';
+import SuppliersList from './pages/purchases/SuppliersList';
+
+// Financial & Customer Pages
+import CustomerList from './pages/customers/CustomerList';
+import PaymentsList from './pages/financials/PaymentsList';
+import ExpenseList from './pages/financials/ExpenseList';
+
+// Documents (Quotations, Orders, Challans)
+import QuotationList from './pages/documents/QuotationList';
+
+// Compliance (E-Way, E-Invoice)
+import GSTCompliance from './pages/compliance/GSTCompliance';
+
+// System (Staff, Roles)
+import StaffList from './pages/system/StaffList';
+
+// Reports Pages
+import ReportsCenter from './pages/reports/ReportsCenter';
+import SalesReports from './pages/reports/SalesReports';
+import InventoryReports from './pages/reports/InventoryReports';
+import PaymentReports from './pages/reports/PaymentReports';
+import GSTReports from './pages/reports/GSTReports';
+
+// Helper to redirect authenticated users away from auth pages
+const AuthRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (user) return <Navigate to="/" replace />;
+  return children;
+};
+
+function AppRoutes() {
+  return (
+    <Routes>
+      {/* Public Auth Routes */}
+      <Route path="/login" element={<AuthRoute><Login /></AuthRoute>} />
+      <Route path="/register" element={<AuthRoute><Register /></AuthRoute>} />
+      <Route path="/forgot-password" element={<AuthRoute><ForgotPassword /></AuthRoute>} />
+      <Route path="/reset-password/:resettoken" element={<AuthRoute><ResetPassword /></AuthRoute>} />
+
+      {/* Protected Enterprise Routes */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<DashboardLayout />}>
+          {/* Overview */}
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings/business" element={<BusinessSetup />} />
+
+          {/* Sales & Billing */}
+          <Route path="/sales/new" element={<POS />} />
+          <Route path="/sales" element={<SalesHistory />} />
+          <Route path="/sales/:id" element={<InvoiceView />} />
+          <Route path="/sales/returns" element={<SalesReturnList />} />
+          <Route path="/documents" element={<QuotationList />} />
+
+          {/* Purchases & Suppliers */}
+          <Route path="/purchases/new" element={<PurchaseForm />} />
+          <Route path="/purchases" element={<PurchaseList />} />
+          <Route path="/suppliers" element={<SuppliersList />} />
+
+          {/* Inventory */}
+          <Route path="/inventory/products" element={<ProductList />} />
+          <Route path="/inventory/products/new" element={<ProductForm />} />
+          <Route path="/inventory/products/:id" element={<ProductForm />} />
+          <Route path="/inventory/movements" element={<StockHistory />} />
+          <Route path="/inventory/movements/:id" element={<StockHistory />} />
+
+          {/* Financials */}
+          <Route path="/customers" element={<CustomerList />} />
+          <Route path="/financials/payments" element={<PaymentsList />} />
+          <Route path="/financials/expenses" element={<ExpenseList />} />
+
+          {/* Compliance & GST */}
+          <Route path="/compliance/gst" element={<GSTCompliance />} />
+
+          {/* System & Roles */}
+          <Route path="/system/staff" element={<StaffList />} />
+
+          {/* Reports */}
+          <Route path="/reports" element={<ReportsCenter />} />
+          <Route path="/reports/sales" element={<SalesReports />} />
+          <Route path="/reports/inventory" element={<InventoryReports />} />
+          <Route path="/reports/payments" element={<PaymentReports />} />
+          <Route path="/reports/gst" element={<GSTReports />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <Toaster position="top-right" />
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
+
+export default App;
