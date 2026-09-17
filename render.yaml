@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: med-soft-front
+    runtime: static
+    buildCommand: cd Medical_Front_end && npm install && npm run build
+    staticPublishPath: Medical_Front_end/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
