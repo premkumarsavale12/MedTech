@@ -69,5 +69,4 @@ const StockHistory = () => {
     </div>
   );
 };
-
 export default StockHistory;
