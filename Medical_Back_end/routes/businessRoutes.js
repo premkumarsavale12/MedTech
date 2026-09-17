@@ -12,11 +12,11 @@ router.get('/', getBusiness);
 
 // POST /api/business
 router.post(
-  '/', 
+  '/',
   upload.fields([
-    { name: 'logo', maxCount: 1 }, 
+    { name: 'logo', maxCount: 1 },
     { name: 'signature', maxCount: 1 }
-  ]), 
+  ]),
   createOrUpdateBusiness
 );
 

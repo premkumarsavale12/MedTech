@@ -4,18 +4,23 @@ import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
 
 const DashboardLayout = () => {
+  // Mobile sidebar drawer open/close
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Desktop sidebar collapse (icon-only) / expand (full)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
-      {/* Responsive Sidebar */}
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(prev => !prev)}
+      />
 
       <div className="flex flex-col flex-1 overflow-hidden min-w-0">
-        {/* Navbar with Hamburger Toggle */}
         <Navbar onToggleSidebar={() => setSidebarOpen(prev => !prev)} />
 
-        {/* Main Content Area with adaptive padding */}
         <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6">
           <Outlet />
         </main>
