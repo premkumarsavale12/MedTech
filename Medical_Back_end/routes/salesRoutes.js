@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import {
+  createSale, getSales, getSaleById, cancelSale,
+  holdInvoice, getHeldInvoices, searchProductsForPOS,
+  createSalesReturn, getSalesReturns
+} from '../controllers/salesController.js';
+import { verifyJWT } from '../middlewares/authMiddleware.js';
+
+const router = Router();
+router.use(verifyJWT);
+
+router.get('/products/search', searchProductsForPOS);
+router.get('/held', getHeldInvoices);
+router.post('/hold', holdInvoice);
+router.post('/returns', createSalesReturn);
+router.get('/returns', getSalesReturns);
+router.post('/', createSale);
+router.get('/', getSales);
+router.get('/:id', getSaleById);
+router.put('/:id/cancel', cancelSale);
+
+export default router;

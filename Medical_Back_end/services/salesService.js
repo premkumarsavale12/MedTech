@@ -1,0 +1,215 @@
+import mongoose from 'mongoose';
+import Sequence from '../models/Sequence.js';
+import Sale from '../models/Sale.js';
+import Product from '../models/Product.js';
+import StockMovement from '../models/StockMovement.js';
+import Customer from '../models/Customer.js';
+import LedgerTransaction from '../models/LedgerTransaction.js';
+import { ApiError } from '../utils/apiError.js';
+
+/**
+ * Atomically generates next invoice number for a business.
+ */
+const getNextInvoiceNumber = async (businessId, prefix = 'INV-', session) => {
+  const seq = await Sequence.findOneAndUpdate(
+    { businessId, sequenceName: 'invoice' },
+    { $inc: { currentValue: 1 } },
+    { new: true, upsert: true, session }
+  );
+  return `${prefix}${seq.currentValue}`;
+};
+
+/**
+ * Master sales transaction. All steps run inside a single MongoDB session.
+ * If ANY step fails, the entire transaction rolls back.
+ */
+export const processSale = async ({ businessId, userId, cartData, business }) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const {
+      customerId,
+      customerName,
+      customerMobile,
+      doctorName,
+      customerGstin,
+      items,
+      invoiceDiscount = 0,
+      invoiceDiscountPercent = 0,
+      roundOff = 0,
+      payments = [],
+      notes = '',
+      isIGST = false
+    } = cartData;
+
+    // --- Step 1: Generate unique invoice number ---
+    const invoiceNumber = await getNextInvoiceNumber(
+      businessId,
+      business.invoicePrefix || 'INV-',
+      session
+    );
+
+    // --- Step 2: Calculate totals and build sale items ---
+    let subTotal = 0;
+    let totalItemDiscount = 0;
+    let totalCgst = 0, totalSgst = 0, totalIgst = 0, totalCess = 0;
+
+    const saleItems = [];
+
+    for (const item of items) {
+      const product = await Product.findOne({ _id: item.productId, businessId }).session(session);
+      if (!product) throw new ApiError(404, `Product not found: ${item.productId}`);
+      if (product.currentStock < item.quantity) {
+        throw new ApiError(400, `Insufficient stock for "${product.name}". Available: ${product.currentStock}`);
+      }
+
+      const itemSubTotal = item.quantity * item.rate;
+      const discountAmt = itemSubTotal * (item.discount / 100);
+      const taxableAmt = itemSubTotal - discountAmt;
+      const gstRate = item.gstRate || product.gstRate || 0;
+      const cessRate = item.cess || 0;
+
+      let cgst = 0, sgst = 0, igst = 0, cess = 0;
+      if (isIGST) {
+        igst = (taxableAmt * gstRate) / 100;
+      } else {
+        cgst = (taxableAmt * (gstRate / 2)) / 100;
+        sgst = (taxableAmt * (gstRate / 2)) / 100;
+      }
+      cess = (taxableAmt * cessRate) / 100;
+      const totalTax = cgst + sgst + igst + cess;
+      const itemTotal = taxableAmt + totalTax;
+
+      subTotal += itemSubTotal;
+      totalItemDiscount += discountAmt;
+      totalCgst += cgst;
+      totalSgst += sgst;
+      totalIgst += igst;
+      totalCess += cess;
+
+      saleItems.push({
+        productId: product._id,
+        name: product.name,
+        sku: product.sku,
+        hsnCode: item.hsnCode || product.hsnCode,
+        quantity: item.quantity,
+        unit: item.unit || 'pcs',
+        mrp: product.mrp,
+        rate: item.rate,
+        discount: item.discount || 0,
+        discountAmount: parseFloat(discountAmt.toFixed(2)),
+        taxableAmount: parseFloat(taxableAmt.toFixed(2)),
+        gstRate,
+        cgst: parseFloat(cgst.toFixed(2)),
+        sgst: parseFloat(sgst.toFixed(2)),
+        igst: parseFloat(igst.toFixed(2)),
+        cess: parseFloat(cess.toFixed(2)),
+        totalTax: parseFloat(totalTax.toFixed(2)),
+        total: parseFloat(itemTotal.toFixed(2))
+      });
+    }
+
+    const taxableAmount = subTotal - totalItemDiscount - invoiceDiscount;
+    const totalTax = totalCgst + totalSgst + totalIgst + totalCess;
+    const grandTotal = parseFloat((taxableAmount + totalTax + roundOff).toFixed(2));
+    const amountPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+    const amountDue = parseFloat((grandTotal - amountPaid).toFixed(2));
+
+    let paymentStatus = 'paid';
+    if (amountDue > 0 && amountPaid === 0) paymentStatus = 'credit';
+    else if (amountDue > 0) paymentStatus = 'partial';
+
+    // --- Step 3: Create Sale document ---
+    const [sale] = await Sale.create([{
+      businessId,
+      invoiceNumber,
+      invoiceDate: new Date(),
+      customerId: customerId || null,
+      customerName: customerName || 'Walk-in Customer',
+      customerMobile: customerMobile || '',
+      doctorName: doctorName || '',
+      customerGstin: customerGstin || '',
+      items: saleItems,
+      subTotal: parseFloat(subTotal.toFixed(2)),
+      totalDiscount: parseFloat((totalItemDiscount + invoiceDiscount).toFixed(2)),
+      invoiceDiscount: parseFloat(invoiceDiscount),
+      invoiceDiscountPercent,
+      taxableAmount: parseFloat(taxableAmount.toFixed(2)),
+      totalCgst: parseFloat(totalCgst.toFixed(2)),
+      totalSgst: parseFloat(totalSgst.toFixed(2)),
+      totalIgst: parseFloat(totalIgst.toFixed(2)),
+      totalCess: parseFloat(totalCess.toFixed(2)),
+      totalTax: parseFloat(totalTax.toFixed(2)),
+      roundOff,
+      grandTotal,
+      amountPaid: parseFloat(amountPaid.toFixed(2)),
+      amountDue,
+      paymentStatus,
+      payments,
+      notes,
+      status: 'active',
+      createdBy: userId
+    }], { session });
+
+    // --- Step 4: Reduce stock and log StockMovement for each item ---
+    for (const item of saleItems) {
+      const product = await Product.findById(item.productId).session(session);
+      const previousStock = product.currentStock;
+      const newStock = previousStock - item.quantity;
+
+      product.currentStock = newStock;
+      await product.save({ session });
+
+      await StockMovement.create([{
+        businessId,
+        productId: item.productId,
+        type: 'SALE',
+        quantity: item.quantity,
+        previousStock,
+        newStock,
+        reference: invoiceNumber,
+        notes: `Sale via invoice ${invoiceNumber}`,
+        performedBy: userId
+      }], { session });
+    }
+
+    // --- Step 5: Update customer ledger and outstanding balance ---
+    if (customerId) {
+      const customer = await Customer.findById(customerId).session(session);
+      if (!customer) throw new ApiError(404, 'Customer not found');
+
+      const previousBalance = customer.outstandingBalance || 0;
+      const newBalance = previousBalance + amountDue; // Debit invoice amount, credit payment
+
+      // Create invoice ledger entry
+      await LedgerTransaction.create([{
+        businessId,
+        customerId,
+        type: 'INVOICE',
+        debit: grandTotal,
+        credit: amountPaid,
+        balance: newBalance,
+        referenceId: sale._id,
+        referenceType: 'Sale',
+        referenceNumber: invoiceNumber,
+        notes: `Invoice ${invoiceNumber}`,
+        createdBy: userId
+      }], { session });
+
+      // Update customer outstanding
+      customer.outstandingBalance = newBalance;
+      await customer.save({ session });
+    }
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return sale;
+
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    throw error;
+  }
+};

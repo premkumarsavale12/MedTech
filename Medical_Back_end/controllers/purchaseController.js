@@ -1,0 +1,110 @@
+import { processPurchase, processPurchaseReturn } from '../services/purchaseService.js';
+import Purchase from '../models/Purchase.js';
+import PurchaseReturn from '../models/PurchaseReturn.js';
+import Business from '../models/Business.js';
+import { ApiResponse } from '../utils/apiResponse.js';
+import { ApiError } from '../utils/apiError.js';
+
+export const createPurchase = async (req, res, next) => {
+  try {
+    const businessId = req.user.businessId;
+    if (!businessId) throw new ApiError(400, 'User is not linked to a business');
+
+    const business = await Business.findById(businessId);
+    const prefix = business?.invoicePrefix ? business.invoicePrefix.replace('INV', 'PUR') : 'PUR-';
+
+    const purchase = await processPurchase({
+      businessId,
+      userId: req.user._id,
+      purchaseData: req.body,
+      prefix
+    });
+
+    res.status(201).json(new ApiResponse(201, { purchase }, `Purchase ${purchase.purchaseNumber} recorded successfully`));
+  } catch (error) { next(error); }
+};
+
+export const getPurchases = async (req, res, next) => {
+  try {
+    const businessId = req.user.businessId;
+    const { page = 1, limit = 15, search, status, from, to } = req.query;
+
+    const query = { businessId };
+    if (search) {
+      query.$or = [
+        { purchaseNumber: { $regex: search, $options: 'i' } },
+        { supplierName: { $regex: search, $options: 'i' } },
+        { supplierInvoiceNumber: { $regex: search, $options: 'i' } }
+      ];
+    }
+    if (status) query.paymentStatus = status;
+    if (from || to) {
+      query.purchaseDate = {};
+      if (from) query.purchaseDate.$gte = new Date(from);
+      if (to) query.purchaseDate.$lte = new Date(to);
+    }
+
+    const purchases = await Purchase.find(query)
+      .populate('supplierId', 'name mobile')
+      .populate('createdBy', 'name')
+      .limit(limit * 1)
+      .skip((page - 1) * limit)
+      .sort({ createdAt: -1 });
+
+    const count = await Purchase.countDocuments(query);
+
+    res.status(200).json(new ApiResponse(200, {
+      purchases,
+      totalPages: Math.ceil(count / limit),
+      currentPage: parseInt(page),
+      totalPurchases: count
+    }, 'Purchases retrieved'));
+  } catch (error) { next(error); }
+};
+
+export const getPurchaseById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const businessId = req.user.businessId;
+    const purchase = await Purchase.findOne({ _id: id, businessId })
+      .populate('supplierId', 'name mobile email address gstin')
+      .populate('createdBy', 'name');
+
+    if (!purchase) throw new ApiError(404, 'Purchase not found');
+    res.status(200).json(new ApiResponse(200, { purchase }, 'Purchase retrieved'));
+  } catch (error) { next(error); }
+};
+
+export const createPurchaseReturn = async (req, res, next) => {
+  try {
+    const businessId = req.user.businessId;
+    const purchaseReturn = await processPurchaseReturn({
+      businessId,
+      userId: req.user._id,
+      returnData: req.body
+    });
+
+    res.status(201).json(new ApiResponse(201, { purchaseReturn }, `Purchase return ${purchaseReturn.returnNumber} processed`));
+  } catch (error) { next(error); }
+};
+
+export const getPurchaseReturns = async (req, res, next) => {
+  try {
+    const businessId = req.user.businessId;
+    const { page = 1, limit = 15 } = req.query;
+
+    const returns = await PurchaseReturn.find({ businessId })
+      .populate('supplierId', 'name')
+      .populate('createdBy', 'name')
+      .limit(limit * 1)
+      .skip((page - 1) * limit)
+      .sort({ createdAt: -1 });
+
+    const count = await PurchaseReturn.countDocuments({ businessId });
+
+    res.status(200).json(new ApiResponse(200, {
+      returns,
+      totalPages: Math.ceil(count / limit)
+    }, 'Purchase returns retrieved'));
+  } catch (error) { next(error); }
+};

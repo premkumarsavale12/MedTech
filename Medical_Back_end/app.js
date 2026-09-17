@@ -1,0 +1,52 @@
+import express from 'express';
+import cors from 'cors';
+import { errorHandler } from './middlewares/errorHandler.js';
+import authRoutes from './routes/authRoutes.js';
+import businessRoutes from './routes/businessRoutes.js';
+import productRoutes from './routes/productRoutes.js';
+import inventoryRoutes from './routes/inventoryRoutes.js';
+import salesRoutes from './routes/salesRoutes.js';
+import customerRoutes from './routes/customerRoutes.js';
+import supplierRoutes from './routes/supplierRoutes.js';
+import purchaseRoutes from './routes/purchaseRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
+import expenseRoutes from './routes/expenseRoutes.js';
+import documentRoutes from './routes/documentRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
+import staffRoutes from './routes/staffRoutes.js';
+import complianceRoutes from './routes/complianceRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static('public/uploads'));
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/business', businessRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/sales', salesRoutes);
+app.use('/api/customers', customerRoutes);
+app.use('/api/suppliers', supplierRoutes);
+app.use('/api/purchases', purchaseRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/expenses', expenseRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/compliance', complianceRoutes);
+app.use('/api/staff', staffRoutes);
+app.use('/api/reports', reportRoutes);
+
+// 404 handler
+app.use((req, res, next) => {
+  res.status(404).json({ success: false, message: 'API endpoint not found' });
+});
+
+// Centralized error handling
+app.use(errorHandler);
+
+export default app;

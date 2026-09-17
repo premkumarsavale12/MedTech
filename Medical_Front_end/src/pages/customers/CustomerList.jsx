@@ -1,0 +1,280 @@
+import React, { useEffect, useState } from 'react';
+import api from '../../utils/axios';
+import toast from 'react-hot-toast';
+import { Plus, Search, Phone, Mail, FileText, UserPlus, X } from 'lucide-react';
+import Table from '../../components/ui/Table';
+import Pagination from '../../components/ui/Pagination';
+
+const CustomerList = () => {
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [showModal, setShowModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [ledgerCustomer, setLedgerCustomer] = useState(null);
+  const [ledgerData, setLedgerData] = useState([]);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    name: '', mobile: '', email: '', gstin: '', address: '', city: '', state: '', pincode: '', creditLimit: 0
+  });
+
+  const fetchCustomers = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get('/customers', { params: { search, page, limit: 15 } });
+      setCustomers(res.data.customers || []);
+      setTotalPages(res.data.totalPages || 1);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchCustomers();
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search, page]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const res = await api.post('/customers', formData);
+      toast.success(res.message || 'Customer created');
+      setShowModal(false);
+      setFormData({ name: '', mobile: '', email: '', gstin: '', address: '', city: '', state: '', pincode: '', creditLimit: 0 });
+      fetchCustomers();
+    } catch (err) {
+      // handled
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const viewLedger = async (customer) => {
+    setLedgerCustomer(customer);
+    try {
+      const res = await api.get(`/customers/${customer._id}/ledger`);
+      setLedgerData(res.data.transactions || []);
+    } catch {
+      setLedgerData([]);
+    }
+  };
+
+  const columns = [
+    { header: 'Customer Name', cell: (r) => (
+      <div>
+        <p className="font-semibold text-gray-900 text-sm">{r.name}</p>
+        <p className="text-xs text-gray-500">{r.city ? `${r.city}, ${r.state || ''}` : '-'}</p>
+      </div>
+    )},
+    { header: 'Contact', cell: (r) => (
+      <div className="space-y-0.5 text-xs text-gray-600">
+        {r.mobile && <div className="flex items-center gap-1"><Phone className="w-3 h-3 text-gray-400" /> {r.mobile}</div>}
+        {r.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3 text-gray-400" /> {r.email}</div>}
+      </div>
+    )},
+    { header: 'GSTIN', key: 'gstin', cell: r => r.gstin || '-' },
+    { header: 'Outstanding Due (₹)', cell: (r) => (
+      <span className={`font-bold text-sm ${r.outstandingBalance > 0 ? 'text-amber-600' : 'text-gray-700'}`}>
+        ₹{Number(r.outstandingBalance || 0).toLocaleString('en-IN')}
+      </span>
+    )},
+    { header: 'Actions', cell: (r) => (
+      <button
+        onClick={() => viewLedger(r)}
+        className="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold flex items-center gap-1"
+      >
+        <FileText className="w-3 h-3" /> Ledger
+      </button>
+    )}
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Customer Directory</h1>
+          <p className="text-xs text-gray-500 mt-0.5">Manage customer accounts, outstanding receivables, and ledgers</p>
+        </div>
+        <button
+          onClick={() => setShowModal(true)}
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
+        >
+          <UserPlus className="w-3.5 h-3.5" /> Add Customer
+        </button>
+      </div>
+
+      {/* Search Filter */}
+      <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm flex items-center gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, mobile, or city..."
+            className="w-full pl-9 pr-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+      </div>
+
+      {/* Table */}
+      {loading ? (
+        <div className="py-12 text-center text-xs text-gray-400">Loading customers...</div>
+      ) : (
+        <Table columns={columns} data={customers} />
+      )}
+
+      {totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      )}
+
+      {/* Add Customer Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100">
+              <h2 className="text-base font-bold text-gray-900">Add New Customer</h2>
+              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <label className="block text-gray-600 font-medium mb-1">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Mobile Number</label>
+                  <input
+                    type="tel"
+                    value={formData.mobile}
+                    onChange={e => setFormData({ ...formData, mobile: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={e => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">GSTIN</label>
+                  <input
+                    type="text"
+                    value={formData.gstin}
+                    onChange={e => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
+                    placeholder="27AAAAA0000A1Z5"
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">City</label>
+                  <input
+                    type="text"
+                    value={formData.city}
+                    onChange={e => setFormData({ ...formData, city: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-gray-600 font-medium mb-1">Address</label>
+                  <input
+                    type="text"
+                    value={formData.address}
+                    onChange={e => setFormData({ ...formData, address: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-gray-100 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-sm disabled:opacity-50"
+                >
+                  {submitting ? 'Saving...' : 'Save Customer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Ledger Modal */}
+      {ledgerCustomer && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[85vh] flex flex-col">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
+              <div>
+                <h2 className="text-sm font-bold text-gray-900">{ledgerCustomer.name} — Account Statement</h2>
+                <p className="text-xs text-amber-600 font-semibold">
+                  Outstanding Balance: ₹{Number(ledgerCustomer.outstandingBalance || 0).toLocaleString('en-IN')}
+                </p>
+              </div>
+              <button onClick={() => setLedgerCustomer(null)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="text-gray-400 border-b border-gray-100">
+                    <th className="pb-2">Date</th>
+                    <th className="pb-2">Type</th>
+                    <th className="pb-2">Ref / Notes</th>
+                    <th className="pb-2 text-right">Debit (Due)</th>
+                    <th className="pb-2 text-right">Credit (Paid)</th>
+                    <th className="pb-2 text-right">Balance</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {ledgerData.length > 0 ? (
+                    ledgerData.map((l, i) => (
+                      <tr key={i} className="hover:bg-gray-50">
+                        <td className="py-2 text-gray-600">{new Date(l.createdAt).toLocaleDateString('en-IN')}</td>
+                        <td className="py-2 font-semibold text-blue-600">{l.type}</td>
+                        <td className="py-2 text-gray-500">{l.notes || l.referenceNumber || '-'}</td>
+                        <td className="py-2 text-right font-medium text-red-600">{l.debit ? `₹${l.debit}` : '-'}</td>
+                        <td className="py-2 text-right font-medium text-green-600">{l.credit ? `₹${l.credit}` : '-'}</td>
+                        <td className="py-2 text-right font-bold text-gray-800">₹{l.balance}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-gray-400">No transactions recorded yet</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CustomerList;

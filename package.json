@@ -1,0 +1,12 @@
+{
+  "name": "medical-software-root",
+  "version": "1.0.0",
+  "description": "Root package to run both frontend and backend",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix Medical_Back_end\" \"npm run dev --prefix Medical_Front_end\"",
+    "install:all": "npm install && npm install --prefix Medical_Back_end && npm install --prefix Medical_Front_end"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
