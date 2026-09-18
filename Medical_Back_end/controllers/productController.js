@@ -1,4 +1,5 @@
 import Product from '../models/Product.js';
+import StockMovement from '../models/StockMovement.js';
 import { adjustStock } from '../services/inventoryService.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
@@ -239,37 +240,146 @@ export const downloadProductTemplate = async (req, res, next) => {
   }
 };
 
-// Import Products from CSV or Excel file
+// Helper: Safely parse Excel/CSV dates into a valid JavaScript Date or null
+const parseExcelDate = (val) => {
+  if (!val && val !== 0) return null;
+  if (val instanceof Date) {
+    return isNaN(val.getTime()) ? null : val;
+  }
+
+  // Handle Excel numeric serial dates (e.g. 46752)
+  if (typeof val === 'number' || (!isNaN(val) && !isNaN(parseFloat(val)) && typeof val === 'string' && /^\d+(\.\d+)?$/.test(val.trim()))) {
+    const num = typeof val === 'number' ? val : parseFloat(val);
+    if (num > 1000 && num < 100000) {
+      // Excel base date 1899-12-30
+      const d = new Date(Math.round((num - 25569) * 86400 * 1000));
+      return isNaN(d.getTime()) ? null : d;
+    }
+  }
+
+  const str = String(val).trim();
+  if (!str) return null;
+
+  // DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY (standard in India/Europe)
+  const ddmmyyyy = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  if (ddmmyyyy) {
+    const day = parseInt(ddmmyyyy[1], 10);
+    const month = parseInt(ddmmyyyy[2], 10) - 1;
+    const year = parseInt(ddmmyyyy[3], 10);
+    const d = new Date(Date.UTC(year, month, day));
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  // YYYY-MM-DD or YYYY/MM/DD
+  const yyyymmdd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (yyyymmdd) {
+    const year = parseInt(yyyymmdd[1], 10);
+    const month = parseInt(yyyymmdd[2], 10) - 1;
+    const day = parseInt(yyyymmdd[3], 10);
+    const d = new Date(Date.UTC(year, month, day));
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  // MM/YYYY or MM-YYYY (common on medicine strips) -> set to last day of month
+  const mmyyyy = str.match(/^(\d{1,2})[\/\-](\d{4})$/);
+  if (mmyyyy) {
+    const month = parseInt(mmyyyy[1], 10);
+    const year = parseInt(mmyyyy[2], 10);
+    const d = new Date(Date.UTC(year, month, 0));
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  // Fallback to standard Date parsing if valid
+  const fallback = new Date(str);
+  if (!isNaN(fallback.getTime())) {
+    return fallback;
+  }
+
+  return null;
+};
+
+// Helper: Safely parse numbers from Excel, stripping currency symbols and commas
+const parseNumber = (val, defaultVal = 0) => {
+  if (val === null || val === undefined || val === '') return defaultVal;
+  if (typeof val === 'number') return isNaN(val) ? defaultVal : val;
+  const cleaned = String(val).replace(/[₹$€£\s,]/g, '').trim();
+  const num = parseFloat(cleaned);
+  return isNaN(num) ? defaultVal : num;
+};
+
+// Import Products from CSV or Excel file (.xlsx, .xls, .xlse, .csv)
 export const importProductsCsv = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
     if (!businessId) throw new ApiError(400, 'User is not linked to a business');
 
     if (!req.file || !req.file.buffer) {
-      throw new ApiError(400, 'Please upload a CSV or Excel (.xlsx) file');
+      throw new ApiError(400, 'Please upload an Excel (.xlsx, .xls, .xlse) or CSV file');
     }
 
     const { default: XLSX } = await import('xlsx');
     const workbook = XLSX.read(req.file.buffer, { type: 'buffer', cellDates: true });
-    const firstSheetName = workbook.SheetNames[0];
-    if (!firstSheetName) {
+
+    // Locate first non-empty sheet
+    let worksheet = null;
+    for (const sheetName of workbook.SheetNames) {
+      if (workbook.Sheets[sheetName] && workbook.Sheets[sheetName]['!ref']) {
+        worksheet = workbook.Sheets[sheetName];
+        break;
+      }
+    }
+
+    if (!worksheet) {
+      throw new ApiError(400, 'Uploaded spreadsheet is empty or has no readable sheets');
+    }
+
+    // Convert sheet to 2D array to locate the actual header row
+    const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', blankrows: false });
+    if (!rawMatrix || rawMatrix.length === 0) {
       throw new ApiError(400, 'Uploaded spreadsheet is empty');
     }
 
-    const worksheet = workbook.Sheets[firstSheetName];
-    const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false, blankrows: false });
+    // Keywords used to detect which row contains table headers
+    const headerKeywords = [
+      'name', 'product', 'item', 'medicine', 'sku', 'code', 'barcode',
+      'price', 'rate', 'cost', 'mrp', 'stock', 'qty', 'quantity', 'batch', 'expiry', 'hsn'
+    ];
 
-    if (rawRows.length === 0) {
-      throw new ApiError(400, 'No product rows found in the uploaded file');
+    let headerIndex = 0;
+    for (let i = 0; i < Math.min(rawMatrix.length, 10); i++) {
+      const row = rawMatrix[i];
+      if (!Array.isArray(row)) continue;
+      const matchCount = row.filter((cell) => {
+        const text = String(cell || '').toLowerCase().replace(/[\s_-]/g, '');
+        return headerKeywords.some((kw) => text.includes(kw));
+      }).length;
+
+      if (matchCount >= 2) {
+        headerIndex = i;
+        break;
+      }
     }
 
-    const normalizedRows = rawRows.filter((row) => {
-      if (!row || typeof row !== 'object') return false;
-      return Object.values(row).some((value) => value !== null && value !== undefined && String(value).trim() !== '');
-    });
+    const headers = (rawMatrix[headerIndex] || []).map((h) => String(h || '').trim());
+    const dataRows = [];
 
-    if (normalizedRows.length === 0) {
-      throw new ApiError(400, 'No valid product rows found in the uploaded file');
+    for (let i = headerIndex + 1; i < rawMatrix.length; i++) {
+      const rowArr = rawMatrix[i];
+      if (!rowArr || !Array.isArray(rowArr)) continue;
+      const hasContent = rowArr.some((c) => c !== null && c !== undefined && String(c).trim() !== '');
+      if (!hasContent) continue;
+
+      const rowObj = {};
+      headers.forEach((h, idx) => {
+        if (h) {
+          rowObj[h] = rowArr[idx] !== undefined ? rowArr[idx] : '';
+        }
+      });
+      dataRows.push(rowObj);
+    }
+
+    if (dataRows.length === 0) {
+      throw new ApiError(400, 'No product rows found in the uploaded file');
     }
 
     let importedCount = 0;
@@ -278,30 +388,137 @@ export const importProductsCsv = async (req, res, next) => {
     const validProducts = [];
     const duplicateSkusInFile = new Set();
 
-    for (let i = 0; i < normalizedRows.length; i++) {
-      const row = normalizedRows[i];
-      const rowNum = i + 2;
+    for (let i = 0; i < dataRows.length; i++) {
+      const row = dataRows[i];
+      const rowNum = i + 2 + headerIndex;
 
       const normalized = {};
       for (const [key, val] of Object.entries(row)) {
-        const cleanKey = key.toLowerCase().replace(/[\s_-]/g, '');
+        const cleanKey = key.toLowerCase().replace(/[\s_\-\.\/\(\)]/g, '');
         normalized[cleanKey] = typeof val === 'string' ? val.trim() : val;
       }
 
-      const name = normalized['name'] || normalized['productname'];
-      const sku = normalized['sku'] || normalized['productcode'] || normalized['code'];
-      const barcode = normalized['barcode'] || '';
-      const hsnCode = normalized['hsncode'] || normalized['hsn'] || '';
-      const gstRate = Number.parseFloat(normalized['gstrate'] || normalized['gst'] || 0) || 0;
-      const purchasePrice = Number.parseFloat(normalized['purchaseprice'] || normalized['costprice'] || normalized['buyprice'] || 0) || 0;
-      const sellingPrice = Number.parseFloat(normalized['sellingprice'] || normalized['salesprice'] || normalized['price'] || 0) || 0;
-      const mrp = Number.parseFloat(normalized['mrp'] || sellingPrice) || sellingPrice;
-      const openingStock = Number.parseFloat(normalized['openingstock'] || normalized['qty'] || normalized['quantity'] || 0) || 0;
-      const minimumStock = Number.parseFloat(normalized['minimumstock'] || normalized['minstock'] || 0) || 0;
-      const maximumStock = Number.parseFloat(normalized['maximumstock'] || normalized['maxstock'] || 0) || 0;
-      const batchNumber = normalized['batchnumber'] || normalized['batch'] || '';
-      const expiryDate = normalized['expirydate'] || normalized['expiry'] || null;
-      const description = normalized['description'] || normalized['desc'] || '';
+      const name = normalized['name'] ||
+        normalized['productname'] ||
+        normalized['itemname'] ||
+        normalized['item'] ||
+        normalized['medicine'] ||
+        normalized['medicinename'] ||
+        normalized['product'] ||
+        normalized['title'] ||
+        normalized['drugname'] ||
+        '';
+
+      let sku = normalized['sku'] ||
+        normalized['productcode'] ||
+        normalized['itemcode'] ||
+        normalized['code'] ||
+        normalized['itemno'] ||
+        normalized['itemnumber'] ||
+        normalized['productid'] ||
+        normalized['skucode'] ||
+        '';
+
+      const barcode = normalized['barcode'] ||
+        normalized['barcodeean'] ||
+        normalized['bar_code'] ||
+        normalized['ean'] ||
+        normalized['upc'] ||
+        '';
+
+      const hsnCode = normalized['hsncode'] ||
+        normalized['hsn'] ||
+        normalized['hsn_code'] ||
+        '';
+
+      const gstRate = parseNumber(normalized['gstrate'] || normalized['gst'] || normalized['tax'] || normalized['taxrate'] || 0, 0);
+
+      let sellingPrice = parseNumber(
+        normalized['sellingprice'] ||
+        normalized['salesprice'] ||
+        normalized['price'] ||
+        normalized['saleprice'] ||
+        normalized['selling'] ||
+        normalized['rate'] ||
+        0,
+        0
+      );
+
+      const mrp = parseNumber(
+        normalized['mrp'] ||
+        normalized['maximumretailprice'] ||
+        normalized['retailprice'] ||
+        sellingPrice,
+        sellingPrice
+      );
+
+      if (!sellingPrice && mrp) {
+        sellingPrice = mrp;
+      }
+
+      let purchasePrice = parseNumber(
+        normalized['purchaseprice'] ||
+        normalized['costprice'] ||
+        normalized['buyprice'] ||
+        normalized['purchase'] ||
+        normalized['cost'] ||
+        normalized['buyingprice'] ||
+        0,
+        0
+      );
+
+      if (!purchasePrice && sellingPrice) {
+        purchasePrice = sellingPrice;
+      }
+
+      const openingStock = parseNumber(
+        normalized['openingstock'] ||
+        normalized['qty'] ||
+        normalized['quantity'] ||
+        normalized['stock'] ||
+        normalized['initialstock'] ||
+        normalized['openingqty'] ||
+        normalized['opstock'] ||
+        0,
+        0
+      );
+
+      const minimumStock = parseNumber(
+        normalized['minimumstock'] ||
+        normalized['minstock'] ||
+        normalized['minqty'] ||
+        normalized['reorderlevel'] ||
+        0,
+        0
+      );
+
+      const maximumStock = parseNumber(
+        normalized['maximumstock'] ||
+        normalized['maxstock'] ||
+        normalized['maxqty'] ||
+        0,
+        0
+      );
+
+      const batchNumber = normalized['batchnumber'] ||
+        normalized['batch'] ||
+        normalized['batchno'] ||
+        normalized['lot'] ||
+        normalized['lotno'] ||
+        '';
+
+      const expiryDateRaw = normalized['expirydate'] ||
+        normalized['expiry'] ||
+        normalized['expdate'] ||
+        normalized['exp'] ||
+        null;
+      const parsedExpiryDate = parseExcelDate(expiryDateRaw);
+
+      const description = normalized['description'] ||
+        normalized['desc'] ||
+        normalized['details'] ||
+        normalized['notes'] ||
+        '';
 
       if (!name) {
         errors.push(`Row ${rowNum}: Missing Product Name`);
@@ -309,18 +526,22 @@ export const importProductsCsv = async (req, res, next) => {
         continue;
       }
 
+      // Auto-generate fallback unique SKU if not provided
       if (!sku) {
-        errors.push(`Row ${rowNum} ("${name}"): Missing SKU`);
-        skippedCount++;
-        continue;
+        const cleanName = String(name).replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4) || 'ITEM';
+        const randomHex = Math.random().toString(36).substring(2, 6).toUpperCase();
+        sku = `${cleanName}-${Date.now().toString(36).toUpperCase()}-${randomHex}`;
+      } else {
+        sku = String(sku).trim();
       }
 
-      if (duplicateSkusInFile.has(sku)) {
+      const skuKey = sku.toLowerCase();
+      if (duplicateSkusInFile.has(skuKey)) {
         errors.push(`Row ${rowNum}: SKU "${sku}" is duplicated within the uploaded file. Skipped.`);
         skippedCount++;
         continue;
       }
-      duplicateSkusInFile.add(sku);
+      duplicateSkusInFile.add(skuKey);
 
       validProducts.push({
         businessId,
@@ -333,20 +554,20 @@ export const importProductsCsv = async (req, res, next) => {
         sellingPrice,
         mrp,
         openingStock,
-        currentStock: 0,
+        currentStock: openingStock, // Initialized with opening stock
         minimumStock,
         maximumStock,
         description,
-        ...(batchNumber ? { batchNumber: [String(batchNumber)] } : {}),
-        ...(expiryDate ? { expiryDate: new Date(expiryDate) } : {})
+        ...(batchNumber ? { batchNumber: [String(batchNumber).trim()] } : {}),
+        ...(parsedExpiryDate ? { expiryDate: parsedExpiryDate } : {})
       });
     }
 
     if (validProducts.length === 0) {
       return res.status(200).json(new ApiResponse(200, {
-        totalRows: normalizedRows.length,
+        totalRows: dataRows.length,
         importedCount: 0,
-        skippedCount: normalizedRows.length,
+        skippedCount: dataRows.length,
         errors: errors.slice(0, 50)
       }, 'No valid products were imported.'));
     }
@@ -356,12 +577,12 @@ export const importProductsCsv = async (req, res, next) => {
       sku: { $in: validProducts.map((product) => product.sku) }
     }).select('sku name').lean();
 
-    const existingSkuMap = new Map(existingProducts.map((product) => [product.sku, product.name]));
+    const existingSkuMap = new Map(existingProducts.map((product) => [product.sku.toLowerCase(), product.name]));
 
     const readyProducts = [];
     for (const product of validProducts) {
-      if (existingSkuMap.has(product.sku)) {
-        errors.push(`SKU "${product.sku}" already exists for product "${existingSkuMap.get(product.sku)}". Skipped.`);
+      if (existingSkuMap.has(product.sku.toLowerCase())) {
+        errors.push(`SKU "${product.sku}" already exists for product "${existingSkuMap.get(product.sku.toLowerCase())}". Skipped.`);
         skippedCount++;
         continue;
       }
@@ -372,16 +593,29 @@ export const importProductsCsv = async (req, res, next) => {
     if (readyProducts.length > 0) {
       const createdProducts = await Product.insertMany(readyProducts, { ordered: false });
 
+      // Create opening stock movements in bulk
+      const movements = [];
       for (const product of createdProducts) {
         if (product.openingStock > 0) {
-          await adjustStock({
-            productId: product._id,
+          movements.push({
             businessId,
-            quantityChange: product.openingStock,
+            productId: product._id,
             type: 'OPENING',
-            notes: 'Bulk CSV/Excel opening stock import',
-            userId: req.user._id
+            quantity: product.openingStock,
+            previousStock: 0,
+            newStock: product.openingStock,
+            reference: 'BULK_IMPORT',
+            notes: 'Bulk spreadsheet opening stock import',
+            performedBy: req.user._id
           });
+        }
+      }
+
+      if (movements.length > 0) {
+        try {
+          await StockMovement.insertMany(movements, { ordered: false });
+        } catch (stockErr) {
+          console.error('StockMovement bulk insert warning:', stockErr.message);
         }
       }
 
@@ -389,9 +623,9 @@ export const importProductsCsv = async (req, res, next) => {
     }
 
     res.status(200).json(new ApiResponse(200, {
-      totalRows: normalizedRows.length,
+      totalRows: dataRows.length,
       importedCount,
-      skippedCount: skippedCount + (normalizedRows.length - importedCount - skippedCount),
+      skippedCount: skippedCount + (dataRows.length - importedCount - skippedCount),
       errors: errors.slice(0, 50)
     }, `Bulk import complete: ${importedCount} product(s) added successfully, ${skippedCount} skipped.`));
   } catch (error) {
