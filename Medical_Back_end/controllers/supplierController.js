@@ -6,9 +6,34 @@ import { ApiError } from '../utils/apiError.js';
 export const createSupplier = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
-    const supplier = await Supplier.create({ ...req.body, businessId });
+
+    if (!businessId) {
+      throw new ApiError(400, 'User is not linked to a business');
+    }
+
+    const name = req.body?.name?.trim();
+    if (!name) {
+      throw new ApiError(400, 'Supplier name is required');
+    }
+
+    const supplier = await Supplier.create({
+      ...req.body,
+      businessId,
+      name,
+      companyName: req.body.companyName?.trim() || '',
+      mobile: req.body.mobile?.trim() || '',
+      email: req.body.email?.trim() || '',
+      gstin: req.body.gstin?.trim() || '',
+      address: req.body.address?.trim() || '',
+      city: req.body.city?.trim() || '',
+      state: req.body.state?.trim() || '',
+      pincode: req.body.pincode?.trim() || ''
+    });
+
     res.status(201).json(new ApiResponse(201, { supplier }, 'Supplier created successfully'));
-  } catch (error) { next(error); }
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const getSuppliers = async (req, res, next) => {

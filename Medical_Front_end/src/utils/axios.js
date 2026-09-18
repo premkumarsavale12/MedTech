@@ -1,9 +1,5 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
-
-// ─── Live Backend URL ─────────────────────────────────────────────────────────
-// Primary: your live Render.com backend
-// Override via .env: VITE_API_URL=http://localhost:5000 for local dev
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://med-soft-backend.onrender.com').replace(/\/$/, '');
 
 const api = axios.create({
@@ -14,7 +10,6 @@ const api = axios.create({
   },
 });
 
-// ─── Attach JWT on every request ──────────────────────────────────────────────
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
@@ -23,7 +18,6 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// ─── Global error handler ─────────────────────────────────────────────────────
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
@@ -40,7 +34,7 @@ api.interceptors.response.use(
     } else if (error.response?.status === 403) {
       toast.error('Access denied. You do not have permission.');
     } else if (error.response?.status === 500) {
-      toast.error('Server error. Please try again later.');
+      toast.error(message !== 'Something went wrong. Please try again.' ? message : 'Server error. Please try again later.');
     } else {
       toast.error(message);
     }
