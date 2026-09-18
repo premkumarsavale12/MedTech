@@ -83,8 +83,8 @@ export const updateProduct = async (req, res, next) => {
     const { id } = req.params;
     const businessId = req.user.businessId;
 
-    // Prevent direct stock manipulation
-    const { currentStock, openingStock, ...updateData } = req.body;
+    // Prevent direct current stock manipulation, but allow opening stock to be updated.
+    const { currentStock, ...updateData } = req.body;
 
     const product = await Product.findOneAndUpdate(
       { _id: id, businessId },
