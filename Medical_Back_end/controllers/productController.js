@@ -250,28 +250,38 @@ export const importProductsCsv = async (req, res, next) => {
     }
 
     const { default: XLSX } = await import('xlsx');
-    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer', cellDates: true });
     const firstSheetName = workbook.SheetNames[0];
     if (!firstSheetName) {
       throw new ApiError(400, 'Uploaded spreadsheet is empty');
     }
 
     const worksheet = workbook.Sheets[firstSheetName];
-    const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+    const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false, blankrows: false });
 
     if (rawRows.length === 0) {
       throw new ApiError(400, 'No product rows found in the uploaded file');
     }
 
+    const normalizedRows = rawRows.filter((row) => {
+      if (!row || typeof row !== 'object') return false;
+      return Object.values(row).some((value) => value !== null && value !== undefined && String(value).trim() !== '');
+    });
+
+    if (normalizedRows.length === 0) {
+      throw new ApiError(400, 'No valid product rows found in the uploaded file');
+    }
+
     let importedCount = 0;
     let skippedCount = 0;
     const errors = [];
+    const validProducts = [];
+    const duplicateSkusInFile = new Set();
 
-    for (let i = 0; i < rawRows.length; i++) {
-      const row = rawRows[i];
-      const rowNum = i + 2; // header is row 1
+    for (let i = 0; i < normalizedRows.length; i++) {
+      const row = normalizedRows[i];
+      const rowNum = i + 2;
 
-      // Normalize row keys to lowercase without underscores/spaces
       const normalized = {};
       for (const [key, val] of Object.entries(row)) {
         const cleanKey = key.toLowerCase().replace(/[\s_-]/g, '');
@@ -282,91 +292,107 @@ export const importProductsCsv = async (req, res, next) => {
       const sku = normalized['sku'] || normalized['productcode'] || normalized['code'];
       const barcode = normalized['barcode'] || '';
       const hsnCode = normalized['hsncode'] || normalized['hsn'] || '';
-      const gstRate = parseFloat(normalized['gstrate'] || normalized['gst'] || 0) || 0;
-      const purchasePrice = parseFloat(normalized['purchaseprice'] || normalized['costprice'] || normalized['buyprice'] || 0) || 0;
-      const sellingPrice = parseFloat(normalized['sellingprice'] || normalized['salesprice'] || normalized['price'] || 0) || 0;
-      const mrp = parseFloat(normalized['mrp'] || sellingPrice) || sellingPrice;
-      const openingStock = parseFloat(normalized['openingstock'] || normalized['qty'] || normalized['quantity'] || 0) || 0;
-      const minimumStock = parseFloat(normalized['minimumstock'] || normalized['minstock'] || 0) || 0;
-      const maximumStock = parseFloat(normalized['maximumstock'] || normalized['maxstock'] || 0) || 0;
+      const gstRate = Number.parseFloat(normalized['gstrate'] || normalized['gst'] || 0) || 0;
+      const purchasePrice = Number.parseFloat(normalized['purchaseprice'] || normalized['costprice'] || normalized['buyprice'] || 0) || 0;
+      const sellingPrice = Number.parseFloat(normalized['sellingprice'] || normalized['salesprice'] || normalized['price'] || 0) || 0;
+      const mrp = Number.parseFloat(normalized['mrp'] || sellingPrice) || sellingPrice;
+      const openingStock = Number.parseFloat(normalized['openingstock'] || normalized['qty'] || normalized['quantity'] || 0) || 0;
+      const minimumStock = Number.parseFloat(normalized['minimumstock'] || normalized['minstock'] || 0) || 0;
+      const maximumStock = Number.parseFloat(normalized['maximumstock'] || normalized['maxstock'] || 0) || 0;
       const batchNumber = normalized['batchnumber'] || normalized['batch'] || '';
       const expiryDate = normalized['expirydate'] || normalized['expiry'] || null;
       const description = normalized['description'] || normalized['desc'] || '';
 
-      // Validation
       if (!name) {
         errors.push(`Row ${rowNum}: Missing Product Name`);
         skippedCount++;
         continue;
       }
+
       if (!sku) {
         errors.push(`Row ${rowNum} ("${name}"): Missing SKU`);
         skippedCount++;
         continue;
       }
 
-      // Check for existing SKU
-      const existing = await Product.findOne({ businessId, sku });
-      if (existing) {
-        errors.push(`Row ${rowNum}: SKU "${sku}" already exists for product "${existing.name}". Skipped.`);
+      if (duplicateSkusInFile.has(sku)) {
+        errors.push(`Row ${rowNum}: SKU "${sku}" is duplicated within the uploaded file. Skipped.`);
+        skippedCount++;
+        continue;
+      }
+      duplicateSkusInFile.add(sku);
+
+      validProducts.push({
+        businessId,
+        name,
+        sku,
+        barcode,
+        hsnCode,
+        gstRate,
+        purchasePrice,
+        sellingPrice,
+        mrp,
+        openingStock,
+        currentStock: 0,
+        minimumStock,
+        maximumStock,
+        description,
+        ...(batchNumber ? { batchNumber: [String(batchNumber)] } : {}),
+        ...(expiryDate ? { expiryDate: new Date(expiryDate) } : {})
+      });
+    }
+
+    if (validProducts.length === 0) {
+      return res.status(200).json(new ApiResponse(200, {
+        totalRows: normalizedRows.length,
+        importedCount: 0,
+        skippedCount: normalizedRows.length,
+        errors: errors.slice(0, 50)
+      }, 'No valid products were imported.'));
+    }
+
+    const existingProducts = await Product.find({
+      businessId,
+      sku: { $in: validProducts.map((product) => product.sku) }
+    }).select('sku name').lean();
+
+    const existingSkuMap = new Map(existingProducts.map((product) => [product.sku, product.name]));
+
+    const readyProducts = [];
+    for (const product of validProducts) {
+      if (existingSkuMap.has(product.sku)) {
+        errors.push(`SKU "${product.sku}" already exists for product "${existingSkuMap.get(product.sku)}". Skipped.`);
         skippedCount++;
         continue;
       }
 
-      try {
-        const productData = {
-          businessId,
-          name,
-          sku,
-          barcode,
-          hsnCode,
-          gstRate,
-          purchasePrice,
-          sellingPrice,
-          mrp,
-          openingStock,
-          currentStock: 0,
-          minimumStock,
-          maximumStock,
-          description
-        };
+      readyProducts.push(product);
+    }
 
-        if (batchNumber) {
-          productData.batchNumber = [String(batchNumber)];
-        }
-        if (expiryDate) {
-          const parsedDate = new Date(expiryDate);
-          if (!isNaN(parsedDate.getTime())) {
-            productData.expiryDate = parsedDate;
-          }
-        }
+    if (readyProducts.length > 0) {
+      const createdProducts = await Product.insertMany(readyProducts, { ordered: false });
 
-        const product = await Product.create(productData);
-
-        // If opening stock provided, record StockMovement
-        if (openingStock > 0) {
+      for (const product of createdProducts) {
+        if (product.openingStock > 0) {
           await adjustStock({
             productId: product._id,
             businessId,
-            quantityChange: openingStock,
+            quantityChange: product.openingStock,
             type: 'OPENING',
             notes: 'Bulk CSV/Excel opening stock import',
             userId: req.user._id
           });
         }
-
-        importedCount++;
-      } catch (err) {
-        errors.push(`Row ${rowNum} ("${name}"): ${err.message}`);
-        skippedCount++;
       }
+
+      importedCount = createdProducts.length;
     }
 
     res.status(200).json(new ApiResponse(200, {
-      totalRows: rawRows.length,
+      totalRows: normalizedRows.length,
       importedCount,
-      skippedCount,
-      errors: errors.slice(0, 50) // limit errors to top 50
+      skippedCount: skippedCount + (normalizedRows.length - importedCount - skippedCount),
+      errors: errors.slice(0, 50)
     }, `Bulk import complete: ${importedCount} product(s) added successfully, ${skippedCount} skipped.`));
   } catch (error) {
     next(error);
