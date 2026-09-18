@@ -92,6 +92,8 @@ const ProductList = () => {
       toast.success(res.message || 'Bulk products imported successfully!');
       fetchProducts();
     } catch (err) {
+      const message = err.response?.data?.message || err.message || 'Bulk product import failed.';
+      toast.error(message);
       console.error(err);
     } finally {
       setImporting(false);

@@ -4,7 +4,7 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://med-soft-backend.
 
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
-  timeout: 30000, // 30 seconds — Render free tier cold starts can be slow
+  timeout: 180000, // 3 minutes for large Excel imports and cold starts
   headers: {
     'Content-Type': 'application/json',
   },
