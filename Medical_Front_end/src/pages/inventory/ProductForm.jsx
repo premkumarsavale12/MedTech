@@ -31,8 +31,7 @@ const ProductForm = () => {
   const onSubmit = async (data) => {
     try {
       if (isEdit) {
-        // Can't update openingStock directly on edit, backend should ignore it or we remove it
-        const { openingStock, currentStock, ...updateData } = data;
+        const { currentStock, ...updateData } = data;
         const res = await axios.put(`/products/${id}`, updateData);
         toast.success(res.message);
       } else {
@@ -83,9 +82,6 @@ const ProductForm = () => {
               label="Opening Stock" 
               type="number" 
               {...register('openingStock')} 
-              disabled={isEdit} 
-              className={isEdit ? 'bg-gray-100 cursor-not-allowed' : ''}
-              title={isEdit ? 'Opening stock cannot be changed after creation. Use Stock Adjustment.' : ''}
             />
             <Input label="Minimum Stock Level" type="number" {...register('minimumStock')} />
             <Input label="Maximum Stock Level" type="number" {...register('maximumStock')} />
