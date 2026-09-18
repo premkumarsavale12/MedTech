@@ -1,8 +1,6 @@
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
-import Customer from '../models/Customer.js';
-import LedgerTransaction from '../models/LedgerTransaction.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import mongoose from 'mongoose';
@@ -419,22 +417,38 @@ export const customerReceivablesReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
     const { search } = req.query;
-    const query = { businessId, outstandingBalance: { $gt: 0 } };
 
-    const data = await Customer.find(query)
-      .select('name mobile email outstandingBalance creditLimit')
-      .sort({ outstandingBalance: -1 })
-      .lean();
+    const data = await Sale.aggregate([
+      { $match: { businessId, status: 'active', amountDue: { $gt: 0 } } },
+      {
+        $group: {
+          _id: '$customerName',
+          name: { $first: '$customerName' },
+          mobile: { $first: '$customerMobile' },
+          outstandingBalance: { $sum: '$amountDue' },
+          totalInvoices: { $sum: 1 }
+        }
+      },
+      ...(search ? [{ $match: { name: { $regex: search, $options: 'i' } } }] : []),
+      { $sort: { outstandingBalance: -1 } },
+      {
+        $project: {
+          name: 1,
+          mobile: 1,
+          outstandingBalance: { $round: ['$outstandingBalance', 2] },
+          totalInvoices: 1,
+          creditLimit: 0,
+          email: '',
+          _id: 0
+        }
+      }
+    ]);
 
-    const filtered = search
-      ? data.filter(c => c.name?.toLowerCase().includes(search.toLowerCase()))
-      : data;
-
-    const total = filtered.reduce((s, c) => s + c.outstandingBalance, 0);
+    const totalReceivable = data.reduce((sum, item) => sum + (Number(item.outstandingBalance) || 0), 0);
 
     res.status(200).json(new ApiResponse(200, {
-      data: filtered,
-      totalReceivable: parseFloat(total.toFixed(2))
+      data,
+      totalReceivable: parseFloat(totalReceivable.toFixed(2))
     }, 'Customer receivables report'));
   } catch (error) { next(error); }
 };

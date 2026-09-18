@@ -16,7 +16,7 @@ const paymentSchema = new mongoose.Schema({
   partyId: {
     type: mongoose.Schema.Types.ObjectId,
     refPath: 'partyType',
-    required: true
+    default: null
   },
   partyName: { type: String, required: true },
   amount: { type: Number, required: true },

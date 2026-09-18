@@ -137,11 +137,9 @@ const POS = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [cart, setCart] = useState([]);
-  const [customer, setCustomer] = useState(null);
   const [customerName, setCustomerName] = useState('');
   const [customerMobile, setCustomerMobile] = useState('');
   const [doctorName, setDoctorName] = useState('');
-  const [customerResults, setCustomerResults] = useState([]);
   const [invoiceDiscount, setInvoiceDiscount] = useState(0);
   const [isIGST, setIsIGST] = useState(false);
   const [roundOff, setRoundOff] = useState(0);
@@ -164,35 +162,10 @@ const POS = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Customer search triggered when typing customer name
-  useEffect(() => {
-    if (customer) {
-      setCustomerResults([]);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      if (customerName.trim().length < 2) { setCustomerResults([]); return; }
-      try {
-        const res = await api.get('/customers', { params: { search: customerName.trim(), limit: 5 } });
-        setCustomerResults(res.data.customers || []);
-      } catch { setCustomerResults([]); }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [customerName, customer]);
-
-  const selectCustomer = (c) => {
-    setCustomer(c);
-    setCustomerName(c.name);
-    setCustomerMobile(c.mobile || '');
-    setCustomerResults([]);
-  };
-
   const clearCustomer = () => {
-    setCustomer(null);
     setCustomerName('');
     setCustomerMobile('');
     setDoctorName('');
-    setCustomerResults([]);
   };
 
   const addToCart = (product) => {
@@ -266,11 +239,11 @@ const POS = () => {
     setSubmitting(true);
     try {
       const payload = {
-        customerId: customer?._id || null,
+        customerId: null,
         customerName: customerName.trim() || 'Walk-in Customer',
         customerMobile: customerMobile.trim(),
         doctorName: doctorName.trim(),
-        customerGstin: customer?.gstin || '',
+        customerGstin: '',
         items: cart.map(i => ({
           productId: i.productId,
           quantity: i.quantity,
@@ -379,11 +352,9 @@ const POS = () => {
             <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">
               Patient / Customer Details
             </label>
-            {customer && (
-              <span className="text-[10px] bg-green-100 text-green-700 font-bold px-1.5 py-0.5 rounded">
-                Registered
-              </span>
-            )}
+            <span className="text-[10px] bg-gray-100 text-gray-600 font-bold px-1.5 py-0.5 rounded">
+              Manual
+            </span>
           </div>
 
           {/* Customer / Patient Name Input */}
@@ -392,14 +363,11 @@ const POS = () => {
             <input
               type="text"
               value={customerName}
-              onChange={e => {
-                setCustomerName(e.target.value);
-                if (customer) setCustomer(null);
-              }}
+              onChange={e => setCustomerName(e.target.value)}
               placeholder="Patient / Customer Name..."
               className="w-full pl-8 pr-8 py-2 border border-gray-300 rounded-lg text-xs focus:ring-1 focus:ring-blue-500 font-medium"
             />
-            {(customerName || customer) && (
+            {customerName && (
               <button
                 type="button"
                 onClick={clearCustomer}
@@ -410,32 +378,6 @@ const POS = () => {
               </button>
             )}
 
-            {/* Existing Customers Autocomplete Dropdown */}
-            {customerResults.length > 0 && !customer && (
-              <div className="absolute top-full left-0 right-0 z-30 bg-white border border-gray-200 rounded-lg shadow-xl mt-1 max-h-48 overflow-y-auto">
-                <div className="px-3 py-1 bg-gray-50 text-[10px] font-semibold text-gray-400 border-b uppercase">
-                  Existing Accounts (Click to Select)
-                </div>
-                {customerResults.map(c => (
-                  <button
-                    key={c._id}
-                    type="button"
-                    onClick={() => selectCustomer(c)}
-                    className="w-full text-left px-3 py-2 hover:bg-blue-50 border-b last:border-0 text-xs flex justify-between items-center"
-                  >
-                    <div>
-                      <p className="font-semibold text-gray-800">{c.name}</p>
-                      <p className="text-[10px] text-gray-500">{c.mobile || 'No phone'}</p>
-                    </div>
-                    {c.outstandingBalance > 0 && (
-                      <span className="text-amber-600 font-bold text-[10px]">
-                        Due: ₹{c.outstandingBalance}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Patient Mobile Input */}

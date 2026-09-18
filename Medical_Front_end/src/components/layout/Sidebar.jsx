@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Home, ShoppingCart, FileText, RotateCcw, FileSpreadsheet,
-  Truck, PlusCircle, Users, Package, Activity,
+  Truck, PlusCircle, Package, Activity, Users,
   CreditCard, DollarSign, Receipt, BarChart2, Shield, Settings,
   ChevronLeft, ChevronRight, X
 } from 'lucide-react';
@@ -41,7 +41,6 @@ const sections = [
   {
     title: 'FINANCIALS',
     items: [
-      { name: 'Customers', icon: Users, path: '/customers' },
       { name: 'Payments (In/Out)', icon: CreditCard, path: '/financials/payments' },
       { name: 'Expenses', icon: DollarSign, path: '/financials/expenses' }
     ]

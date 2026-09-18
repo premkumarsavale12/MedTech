@@ -1,7 +1,6 @@
 import Sale from '../models/Sale.js';
 import Purchase from '../models/Purchase.js';
 import Expense from '../models/Expense.js';
-import Customer from '../models/Customer.js';
 import Supplier from '../models/Supplier.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
@@ -44,9 +43,9 @@ export const getDashboardStats = async (req, res, next) => {
     ]);
 
     // 4. Receivables & Payables
-    const [receivablesData] = await Customer.aggregate([
-      { $match: { businessId, outstandingBalance: { $gt: 0 } } },
-      { $group: { _id: null, total: { $sum: '$outstandingBalance' }, count: { $sum: 1 } } }
+    const [receivablesData] = await Sale.aggregate([
+      { $match: { businessId, status: 'active', amountDue: { $gt: 0 } } },
+      { $group: { _id: null, total: { $sum: '$amountDue' }, count: { $sum: 1 } } }
     ]);
 
     const [payablesData] = await Supplier.aggregate([
