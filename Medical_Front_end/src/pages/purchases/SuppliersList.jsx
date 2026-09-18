@@ -67,32 +67,40 @@ const SuppliersList = () => {
   };
 
   const columns = [
-    { header: 'Supplier / Vendor', cell: (r) => (
-      <div>
-        <p className="font-semibold text-gray-900 text-sm">{r.name}</p>
-        <p className="text-xs text-gray-500">{r.companyName || (r.city ? `${r.city}, ${r.state || ''}` : '-')}</p>
-      </div>
-    )},
-    { header: 'Contact', cell: (r) => (
-      <div className="space-y-0.5 text-xs text-gray-600">
-        {r.mobile && <div className="flex items-center gap-1"><Phone className="w-3 h-3 text-gray-400" /> {r.mobile}</div>}
-        {r.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3 text-gray-400" /> {r.email}</div>}
-      </div>
-    )},
+    {
+      header: 'Supplier / Vendor', cell: (r) => (
+        <div>
+          <p className="font-semibold text-gray-900 text-sm">{r.name}</p>
+          <p className="text-xs text-gray-500">{r.companyName || (r.city ? `${r.city}, ${r.state || ''}` : '-')}</p>
+        </div>
+      )
+    },
+    {
+      header: 'Contact', cell: (r) => (
+        <div className="space-y-0.5 text-xs text-gray-600">
+          {r.mobile && <div className="flex items-center gap-1"><Phone className="w-3 h-3 text-gray-400" /> {r.mobile}</div>}
+          {r.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3 text-gray-400" /> {r.email}</div>}
+        </div>
+      )
+    },
     { header: 'GSTIN', key: 'gstin', cell: r => r.gstin || '-' },
-    { header: 'Payable Amount (₹)', cell: (r) => (
-      <span className={`font-bold text-sm ${r.outstandingBalance > 0 ? 'text-rose-600' : 'text-gray-700'}`}>
-        ₹{Number(r.outstandingBalance || 0).toLocaleString('en-IN')}
-      </span>
-    )},
-    { header: 'Actions', cell: (r) => (
-      <button
-        onClick={() => viewLedger(r)}
-        className="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold flex items-center gap-1"
-      >
-        <FileText className="w-3 h-3" /> Ledger
-      </button>
-    )}
+    {
+      header: 'Payable Amount (₹)', cell: (r) => (
+        <span className={`font-bold text-sm ${r.outstandingBalance > 0 ? 'text-rose-600' : 'text-gray-700'}`}>
+          ₹{Number(r.outstandingBalance || 0).toLocaleString('en-IN')}
+        </span>
+      )
+    },
+    {
+      header: 'Actions', cell: (r) => (
+        <button
+          onClick={() => viewLedger(r)}
+          className="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold flex items-center gap-1"
+        >
+          <FileText className="w-3 h-3" /> Ledger
+        </button>
+      )
+    }
   ];
 
   return (
