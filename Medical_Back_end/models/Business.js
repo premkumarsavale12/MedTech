@@ -16,27 +16,27 @@ const businessSchema = new mongoose.Schema(
     state: { type: String, required: true },
     pincode: { type: String, required: true },
     country: { type: String, default: 'India' },
-    
+
     // Tax & Legal
     gstin: { type: String, trim: true, default: '' },
     pan: { type: String, trim: true, default: '' },
     businessType: {
       type: String,
       enum: [
-        'Retail', 'Wholesale', 'Distributor', 'Manufacturer', 'Service', 
-        'Pharmacy', 'Electronics', 'Clothing', 'Grocery', 'Restaurant', 
+        'Retail', 'Wholesale', 'Distributor', 'Manufacturer', 'Service',
+        'Pharmacy', 'Electronics', 'Clothing', 'Grocery', 'Restaurant',
         'Hardware', 'Mobile Shop'
       ],
       required: true,
     },
     financialYear: { type: String, default: 'April-March' },
     currency: { type: String, default: 'INR' },
-    
+
     // Invoice settings
     invoicePrefix: { type: String, default: 'INV-' },
     invoiceStartNumber: { type: Number, default: 1 },
     termsAndConditions: { type: String, default: '' },
-    
+
     // Media (Storing local paths or URLs)
     logo: { type: String, default: '' },
     signature: { type: String, default: '' },

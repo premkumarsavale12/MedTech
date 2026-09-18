@@ -3,8 +3,6 @@ import Sequence from '../models/Sequence.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
-import Customer from '../models/Customer.js';
-import LedgerTransaction from '../models/LedgerTransaction.js';
 import { ApiError } from '../utils/apiError.js';
 
 /**
@@ -174,34 +172,7 @@ export const processSale = async ({ businessId, userId, cartData, business }) =>
       }], { session });
     }
 
-    // --- Step 5: Update customer ledger and outstanding balance ---
-    if (customerId) {
-      const customer = await Customer.findById(customerId).session(session);
-      if (!customer) throw new ApiError(404, 'Customer not found');
-
-      const previousBalance = customer.outstandingBalance || 0;
-      const newBalance = previousBalance + amountDue; // Debit invoice amount, credit payment
-
-      // Create invoice ledger entry
-      await LedgerTransaction.create([{
-        businessId,
-        customerId,
-        type: 'INVOICE',
-        debit: grandTotal,
-        credit: amountPaid,
-        balance: newBalance,
-        referenceId: sale._id,
-        referenceType: 'Sale',
-        referenceNumber: invoiceNumber,
-        notes: `Invoice ${invoiceNumber}`,
-        createdBy: userId
-      }], { session });
-
-      // Update customer outstanding
-      customer.outstandingBalance = newBalance;
-      await customer.save({ session });
-    }
-
+    // Manual customer entry is used; no customer account module is required.
     await session.commitTransaction();
     session.endSession();
 

@@ -4,8 +4,6 @@ import SalesReturn from '../models/SalesReturn.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
-import Customer from '../models/Customer.js';
-import LedgerTransaction from '../models/LedgerTransaction.js';
 import { ApiError } from '../utils/apiError.js';
 
 const getNextSequence = async (businessId, sequenceName, prefix, session) => {
@@ -85,33 +83,7 @@ export const processSalesReturn = async ({ businessId, userId, returnData, prefi
       createdBy: userId
     }], { session });
 
-    // Customer Balance Adjustment
-    if (customerId) {
-      const customer = await Customer.findById(customerId).session(session);
-      if (customer) {
-        const prevBal = customer.outstandingBalance || 0;
-        const newBal = Math.max(0, prevBal - grandTotal);
-        customer.outstandingBalance = newBal;
-        await customer.save({ session });
-
-        await LedgerTransaction.create([{
-          businessId,
-          partyType: 'Customer',
-          partyId: customer._id,
-          customerId: customer._id,
-          type: 'RETURN',
-          debit: 0,
-          credit: grandTotal, // Credit decreases receivable from customer
-          balance: newBal,
-          referenceId: salesReturn._id,
-          referenceType: 'SalesReturn',
-          referenceNumber: returnNumber,
-          notes: `Sales Return ${returnNumber}: ${reason}`,
-          createdBy: userId
-        }], { session });
-      }
-    }
-
+    // Manual customer entry is used; no customer receivable module is required.
     await session.commitTransaction();
     session.endSession();
     return salesReturn;

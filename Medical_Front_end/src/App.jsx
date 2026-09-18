@@ -31,8 +31,7 @@ import PurchaseList from './pages/purchases/PurchaseList';
 import PurchaseForm from './pages/purchases/PurchaseForm';
 import SuppliersList from './pages/purchases/SuppliersList';
 
-// Financial & Customer Pages
-import CustomerList from './pages/customers/CustomerList';
+// Financial Pages
 import PaymentsList from './pages/financials/PaymentsList';
 import ExpenseList from './pages/financials/ExpenseList';
 
@@ -97,7 +96,6 @@ function AppRoutes() {
           <Route path="/inventory/movements/:id" element={<StockHistory />} />
 
           {/* Financials */}
-          <Route path="/customers" element={<CustomerList />} />
           <Route path="/financials/payments" element={<PaymentsList />} />
           <Route path="/financials/expenses" element={<ExpenseList />} />
 

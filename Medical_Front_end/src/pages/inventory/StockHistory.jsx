@@ -30,6 +30,19 @@ const StockHistory = () => {
   }, [id, page]);
 
   const columns = [
+    {
+      header: 'Medicine Name',
+      cell: (row) => {
+        const product = row.productId;
+        if (!product) return '-';
+        return (
+          <div className="flex flex-col">
+            <span className="font-medium text-gray-800">{product.name || '-'}</span>
+            {product.sku && <span className="text-xs text-gray-500">SKU: {product.sku}</span>}
+          </div>
+        );
+      }
+    },
     { header: 'Date', cell: (row) => new Date(row.createdAt).toLocaleString() },
     {
       header: 'Type', cell: (row) => {

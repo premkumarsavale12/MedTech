@@ -16,6 +16,8 @@ const PaymentsList = () => {
   const [showModal, setShowModal] = useState(false);
   const [parties, setParties] = useState([]);
   const [selectedPartyId, setSelectedPartyId] = useState('');
+  const [partyName, setPartyName] = useState('');
+  const [partyMobile, setPartyMobile] = useState('');
   const [amount, setAmount] = useState('');
   const [paymentMode, setPaymentMode] = useState('cash');
   const [referenceNumber, setReferenceNumber] = useState('');
@@ -36,18 +38,20 @@ const PaymentsList = () => {
   }, [activeTab, page]);
 
   useEffect(() => {
-    const fetchParties = async () => {
-      try {
-        if (activeTab === 'RECEIPT') {
-          const res = await api.get('/customers', { params: { limit: 100 } });
-          setParties(res.data.customers || []);
-        } else {
+    if (!showModal) return;
+    if (activeTab === 'PAYMENT') {
+      const fetchSuppliers = async () => {
+        try {
           const res = await api.get('/suppliers', { params: { limit: 100 } });
           setParties(res.data.suppliers || []);
-        }
-      } catch { }
-    };
-    if (showModal) fetchParties();
+        } catch { setParties([]); }
+      };
+      fetchSuppliers();
+    } else {
+      setParties([]);
+      setPartyName('');
+      setPartyMobile('');
+    }
   }, [showModal, activeTab]);
 
   const handleSubmit = async (e) => {
@@ -57,16 +61,19 @@ const PaymentsList = () => {
       const payload = {
         type: activeTab,
         partyType: activeTab === 'RECEIPT' ? 'Customer' : 'Supplier',
-        partyId: selectedPartyId,
+        partyId: activeTab === 'RECEIPT' ? null : selectedPartyId,
+        partyName: activeTab === 'RECEIPT' ? (partyName.trim() || 'Walk-in Customer') : (selectedPartyId ? parties.find(p => p._id === selectedPartyId)?.name : ''),
         amount: parseFloat(amount),
         paymentMode,
         referenceNumber,
-        notes
+        notes: notes || (activeTab === 'RECEIPT' ? `Receipt from ${partyName || 'customer'}` : '')
       };
       const res = await api.post('/payments', payload);
       toast.success(res.message || 'Payment recorded successfully');
       setShowModal(false);
       setSelectedPartyId('');
+      setPartyName('');
+      setPartyMobile('');
       setAmount('');
       setReferenceNumber('');
       setNotes('');
@@ -146,24 +153,49 @@ const PaymentsList = () => {
               <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-3.5 text-xs">
-              <div>
-                <label className="block text-gray-600 font-medium mb-1">
-                  {activeTab === 'RECEIPT' ? 'Select Customer *' : 'Select Supplier *'}
-                </label>
-                <select
-                  required
-                  value={selectedPartyId}
-                  onChange={e => setSelectedPartyId(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"
-                >
-                  <option value="">-- Choose Party --</option>
-                  {parties.map(p => (
-                    <option key={p._id} value={p._id}>
-                      {p.name} (Due: ₹{p.outstandingBalance || 0})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {activeTab === 'RECEIPT' ? (
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Customer Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={partyName}
+                    onChange={e => setPartyName(e.target.value)}
+                    placeholder="Enter customer name"
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Select Supplier *</label>
+                  <select
+                    required
+                    value={selectedPartyId}
+                    onChange={e => setSelectedPartyId(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"
+                  >
+                    <option value="">-- Choose Party --</option>
+                    {parties.map(p => (
+                      <option key={p._id} value={p._id}>
+                        {p.name} (Due: ₹{p.outstandingBalance || 0})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {activeTab === 'RECEIPT' && (
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Mobile Number</label>
+                  <input
+                    type="tel"
+                    value={partyMobile}
+                    onChange={e => setPartyMobile(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-gray-600 font-medium mb-1">Amount (₹) *</label>

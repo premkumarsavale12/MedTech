@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 import Sequence from '../models/Sequence.js';
 import Payment from '../models/Payment.js';
-import Customer from '../models/Customer.js';
 import Supplier from '../models/Supplier.js';
 import LedgerTransaction from '../models/LedgerTransaction.js';
 import { ApiError } from '../utils/apiError.js';
@@ -25,7 +24,7 @@ export const processPayment = async ({ businessId, userId, paymentData }) => {
   session.startTransaction();
 
   try {
-    const { type, partyType, partyId, amount, paymentMode = 'cash', referenceNumber = '', notes = '', date } = paymentData;
+    const { type, partyType, partyId, partyName: incomingPartyName, amount, paymentMode = 'cash', referenceNumber = '', notes = '', date } = paymentData;
     const numAmount = parseFloat(amount);
     if (!numAmount || numAmount <= 0) throw new ApiError(400, 'Payment amount must be greater than zero');
 
@@ -33,28 +32,21 @@ export const processPayment = async ({ businessId, userId, paymentData }) => {
     const seqName = type === 'RECEIPT' ? 'receipt_num' : 'payment_num';
     const paymentNumber = await getNextSequence(businessId, seqName, prefix, session);
 
-    let partyName = '';
+    let partyName = incomingPartyName?.trim() || '';
     let newBalance = 0;
 
     if (type === 'RECEIPT') {
-      // Payment Received from Customer
-      const customer = await Customer.findOne({ _id: partyId, businessId }).session(session);
-      if (!customer) throw new ApiError(404, 'Customer not found');
-      partyName = customer.name;
-
-      const prevBal = customer.outstandingBalance || 0;
-      newBalance = Math.max(0, prevBal - numAmount);
-      customer.outstandingBalance = newBalance;
-      await customer.save({ session });
+      partyName = partyName || 'Walk-in Customer';
+      newBalance = 0;
 
       await LedgerTransaction.create([{
         businessId,
         partyType: 'Customer',
-        partyId: customer._id,
-        customerId: customer._id,
+        partyId: partyId || null,
+        customerId: partyId || null,
         type: 'PAYMENT',
         debit: 0,
-        credit: numAmount, // Credit to customer reduces amount they owe
+        credit: numAmount,
         balance: newBalance,
         referenceNumber: paymentNumber,
         referenceType: 'Payment',

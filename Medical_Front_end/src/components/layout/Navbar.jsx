@@ -15,7 +15,6 @@ const routeTitles = {
   '/suppliers': 'Suppliers',
   '/inventory/products': 'Products & Inventory',
   '/inventory/movements': 'Stock Movement',
-  '/customers': 'Customers',
   '/financials/payments': 'Payments',
   '/financials/expenses': 'Expenses',
   '/compliance/gst': 'E-Way & E-Invoice',

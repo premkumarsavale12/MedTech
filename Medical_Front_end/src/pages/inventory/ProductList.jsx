@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import axios from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
@@ -10,12 +10,20 @@ import { Plus, Edit, Trash2, Activity, Upload, Download, FileSpreadsheet, X, Che
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://med-soft-backend.onrender.com').replace(/\/$/, '');
 
 const ProductList = () => {
+  const location = useLocation();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [stockStatus, setStockStatus] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const statusFromUrl = params.get('stockStatus') || '';
+    setStockStatus(statusFromUrl);
+    setPage(1);
+  }, [location.search]);
 
   // Bulk Import state
   const [showImportModal, setShowImportModal] = useState(false);

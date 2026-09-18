@@ -2,8 +2,6 @@ import { processSale } from '../services/salesService.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
-import Customer from '../models/Customer.js';
-import LedgerTransaction from '../models/LedgerTransaction.js';
 import Business from '../models/Business.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
@@ -124,30 +122,6 @@ export const cancelSale = async (req, res, next) => {
           reference: sale.invoiceNumber,
           notes: `Cancelled invoice ${sale.invoiceNumber}`,
           performedBy: req.user._id
-        }], { session });
-      }
-    }
-
-    // Reverse customer ledger
-    if (sale.customerId) {
-      const customer = await Customer.findById(sale.customerId).session(session);
-      if (customer) {
-        const newBalance = (customer.outstandingBalance || 0) - sale.amountDue;
-        customer.outstandingBalance = Math.max(0, newBalance);
-        await customer.save({ session });
-
-        await LedgerTransaction.create([{
-          businessId,
-          customerId: sale.customerId,
-          type: 'RETURN',
-          debit: 0,
-          credit: sale.grandTotal,
-          balance: customer.outstandingBalance,
-          referenceId: sale._id,
-          referenceType: 'Sale',
-          referenceNumber: sale.invoiceNumber,
-          notes: `Invoice cancelled: ${sale.invoiceNumber}`,
-          createdBy: req.user._id
         }], { session });
       }
     }

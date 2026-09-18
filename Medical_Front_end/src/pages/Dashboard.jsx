@@ -122,7 +122,7 @@ const Dashboard = () => {
       {/* Inventory & Expiry Alerts Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Link
-          to="/inventory/products"
+          to="/inventory/products?stockStatus=out"
           className="bg-red-50/70 hover:bg-red-50 border border-red-100 p-4 rounded-xl flex items-center justify-between transition-colors"
         >
           <div className="flex items-center space-x-3">
@@ -138,7 +138,7 @@ const Dashboard = () => {
         </Link>
 
         <Link
-          to="/inventory/products"
+          to="/inventory/products?stockStatus=low"
           className="bg-amber-50/70 hover:bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-center justify-between transition-colors"
         >
           <div className="flex items-center space-x-3">
