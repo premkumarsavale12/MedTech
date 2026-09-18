@@ -4,9 +4,6 @@ import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import crypto from 'crypto';
 
-/**
- * Generates mock compliant Indian GST E-Invoice IRN & Signed QR payload
- */
 export const generateEInvoice = async (req, res, next) => {
   try {
     const { saleId } = req.body;
