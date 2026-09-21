@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Home, ShoppingCart, FileText, RotateCcw, FileSpreadsheet,
@@ -6,8 +6,10 @@ import {
   CreditCard, DollarSign, Receipt, BarChart2, Shield, Settings,
   ChevronLeft, ChevronRight, X
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import axios from '../../utils/axios';
 
-const sections = [
+const baseSections = [
   {
     title: 'OVERVIEW',
     items: [
@@ -67,7 +69,31 @@ const sections = [
  * - Mobile: full drawer that slides in from left, with overlay backdrop
  */
 const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [brandName, setBrandName] = useState('MEDICARE ERP');
+
+  useEffect(() => {
+    const loadBusinessName = async () => {
+      if (!user) return;
+
+      try {
+        const res = await axios.get('/business');
+        const nextName = res?.data?.business?.medicalName || res?.data?.business?.businessName || 'MEDICARE ERP';
+        setBrandName(nextName.toUpperCase());
+      } catch (error) {
+        setBrandName('MEDICARE ERP');
+      }
+    };
+
+    loadBusinessName();
+  }, [user]);
+
+  const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
+  const sections = baseSections.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => item.path !== '/settings/business' || isAdmin)
+  }));
 
   return (
     <>
@@ -96,15 +122,15 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
           <div
             className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-base shrink-0 cursor-pointer"
             onClick={() => navigate('/')}
-            title="Medicare ERP"
+            title={brandName}
           >
-            M
+            {brandName.charAt(0) || 'M'}
           </div>
 
           {/* Brand text — hidden when collapsed */}
           {!collapsed && (
             <div className="ml-2 overflow-hidden">
-              <h1 className="text-sm font-bold text-white tracking-wide whitespace-nowrap">MEDICARE ERP</h1>
+              <h1 className="text-sm font-bold text-white tracking-wide whitespace-nowrap">{brandName}</h1>
               <p className="text-[10px] text-gray-400 font-medium whitespace-nowrap">Production Enterprise</p>
             </div>
           )}
