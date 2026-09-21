@@ -37,6 +37,14 @@ const saleSchema = new mongoose.Schema({
   invoiceDate: { type: Date, default: Date.now },
   invoiceType: { type: String, enum: ['B2B', 'B2C'], default: 'B2C' },
 
+  irn: { type: String },
+  ackNo: { type: String },
+  ackDate: { type: Date },
+  signedQRCode: { type: String },
+  ewayBillNo: { type: String },
+  ewayBillDate: { type: Date },
+  vehicleNumber: { type: String },
+
   customerId: { type: mongoose.Schema.Types.ObjectId },
   customerName: { type: String, default: 'Walk-in Customer' },
   customerMobile: { type: String },

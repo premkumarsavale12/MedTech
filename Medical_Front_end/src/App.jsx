@@ -29,6 +29,7 @@ import SalesReturnList from './pages/sales/SalesReturnList';
 // Purchase Pages
 import PurchaseList from './pages/purchases/PurchaseList';
 import PurchaseForm from './pages/purchases/PurchaseForm';
+import PurchaseView from './pages/purchases/PurchaseView';
 import SuppliersList from './pages/purchases/SuppliersList';
 
 // Financial Pages
@@ -89,6 +90,7 @@ function AppRoutes() {
           {/* Purchases & Suppliers */}
           <Route path="/purchases/new" element={<PurchaseForm />} />
           <Route path="/purchases" element={<PurchaseList />} />
+          <Route path="/purchases/:id" element={<PurchaseView />} />
           <Route path="/suppliers" element={<SuppliersList />} />
 
           {/* Inventory */}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
-import { UserPlus, Shield, X, CheckCircle, Ban } from 'lucide-react';
+import { UserPlus, X } from 'lucide-react';
 
 const StaffList = () => {
   const [staff, setStaff] = useState([]);
@@ -57,33 +57,40 @@ const StaffList = () => {
   };
 
   const columns = [
-    { header: 'Employee / User', cell: r => (
-      <div>
-        <p className="font-semibold text-gray-900">{r.name}</p>
-        <p className="text-[11px] text-gray-400">{r.email}</p>
-      </div>
-    )},
+    {
+      header: 'Employee / User', cell: r => (
+        <div>
+          <p className="font-semibold text-gray-900">{r.name}</p>
+          <p className="text-[11px] text-gray-400">{r.email}</p>
+        </div>
+      )
+    },
     { header: 'Mobile', key: 'mobile', cell: r => r.mobile || '-' },
-    { header: 'Assigned Role', cell: r => (
-      <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${roleColors[r.role] || 'bg-gray-100'}`}>
-        {r.role}
-      </span>
-    )},
-    { header: 'Status', cell: r => (
-      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-        r.status === 'active' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
-      }`}>
-        {r.status}
-      </span>
-    )},
-    { header: 'Action', cell: r => (
-      <button
-        onClick={() => toggleStatus(r)}
-        className="px-2.5 py-1 rounded text-xs font-medium border border-gray-200 hover:bg-gray-50"
-      >
-        {r.status === 'active' ? 'Deactivate' : 'Activate'}
-      </button>
-    )}
+    {
+      header: 'Assigned Role', cell: r => (
+        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${roleColors[r.role] || 'bg-gray-100'}`}>
+          {r.role}
+        </span>
+      )
+    },
+    {
+      header: 'Status', cell: r => (
+        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${r.status === 'active' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+          }`}>
+          {r.status}
+        </span>
+      )
+    },
+    {
+      header: 'Action', cell: r => (
+        <button
+          onClick={() => toggleStatus(r)}
+          className="px-2.5 py-1 rounded text-xs font-medium border border-gray-200 hover:bg-gray-50"
+        >
+          {r.status === 'active' ? 'Deactivate' : 'Activate'}
+        </button>
+      )
+    }
   ];
 
   return (

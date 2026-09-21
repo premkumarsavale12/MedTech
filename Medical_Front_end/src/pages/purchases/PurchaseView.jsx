@@ -1,0 +1,139 @@
+import React, { useEffect, useState, useRef } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import api from '../../utils/axios';
+import { QRCodeSVG } from 'qrcode.react';
+import { Printer, ArrowLeft } from 'lucide-react';
+
+const PurchaseView = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const printRef = useRef();
+  const [purchase, setPurchase] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPurchase = async () => {
+      try {
+        const res = await api.get(`/purchases/${id}`);
+        setPurchase(res.data.purchase);
+      } catch {
+        navigate('/purchases');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPurchase();
+  }, [id, navigate]);
+
+  const handlePrint = () => window.print();
+
+  if (loading) return <div className="py-20 text-center text-gray-400">Loading purchase invoice...</div>;
+  if (!purchase) return null;
+
+  const qrValue = purchase.signedQRCode || `${window.location.origin}/purchases/${purchase._id}`;
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-4">
+      <div className="flex justify-between items-center print:hidden">
+        <Link to="/purchases" className="flex items-center text-gray-600 hover:text-gray-800">
+          <ArrowLeft className="w-4 h-4 mr-1" /> Back to Purchases
+        </Link>
+        <button onClick={handlePrint}
+          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm">
+          <Printer className="w-4 h-4 mr-2" /> Print
+        </button>
+      </div>
+
+      <div ref={printRef} className="bg-white rounded-lg shadow-sm border p-8">
+        <div className="flex justify-between items-start mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800">PURCHASE INVOICE</h1>
+            <p className="text-gray-500 text-sm mt-1">#{purchase.purchaseNumber}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-sm text-gray-500">Date: {new Date(purchase.purchaseDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+          </div>
+        </div>
+
+        <div className="mb-6 flex justify-between items-start">
+          <div>
+            <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Supplier</p>
+            <p className="font-semibold text-gray-800">{purchase.supplierName}</p>
+            {purchase.supplierGstin && <p className="text-sm text-gray-600">GSTIN: {purchase.supplierGstin}</p>}
+            {purchase.supplierInvoiceNumber && <p className="text-sm text-gray-600">Vendor Bill: {purchase.supplierInvoiceNumber}</p>}
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Payment Status</p>
+            <p className="font-semibold text-gray-800 capitalize">{purchase.paymentStatus}</p>
+          </div>
+        </div>
+
+        <table className="w-full border-collapse mb-6">
+          <thead>
+            <tr className="border-b-2 border-gray-800">
+              <th className="py-2 text-left text-sm">#</th>
+              <th className="py-2 text-left text-sm">Description</th>
+              <th className="py-2 text-center text-sm">HSN</th>
+              <th className="py-2 text-right text-sm">Qty</th>
+              <th className="py-2 text-right text-sm">Rate</th>
+              <th className="py-2 text-right text-sm">Disc%</th>
+              <th className="py-2 text-right text-sm">Tax</th>
+              <th className="py-2 text-right text-sm">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {purchase.items.map((item, idx) => (
+              <tr key={idx} className="border-b border-gray-100">
+                <td className="py-2 text-sm text-gray-500">{idx + 1}</td>
+                <td className="py-2">
+                  <p className="text-sm font-medium">{item.name}</p>
+                  <p className="text-xs text-gray-400">{item.sku}</p>
+                </td>
+                <td className="py-2 text-center text-xs text-gray-500">{item.hsnCode || '-'}</td>
+                <td className="py-2 text-right text-sm">{item.quantity} {item.unit}</td>
+                <td className="py-2 text-right text-sm">₹{Number(item.purchasePrice || 0).toFixed(2)}</td>
+                <td className="py-2 text-right text-sm">{item.discount || 0}%</td>
+                <td className="py-2 text-right text-xs text-gray-500">{item.gstRate || 0}%</td>
+                <td className="py-2 text-right text-sm font-medium">₹{Number(item.total || 0).toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div className="flex justify-end">
+          <div className="w-64 space-y-1">
+            <div className="flex justify-between text-sm"><span className="text-gray-500">Sub Total</span><span>₹{Number(purchase.subTotal || 0).toFixed(2)}</span></div>
+            {purchase.totalDiscount > 0 && <div className="flex justify-between text-sm text-red-500"><span>Discount</span><span>-₹{Number(purchase.totalDiscount || 0).toFixed(2)}</span></div>}
+            {purchase.totalCgst > 0 && <div className="flex justify-between text-sm"><span className="text-gray-500">CGST</span><span>₹{Number(purchase.totalCgst || 0).toFixed(2)}</span></div>}
+            {purchase.totalSgst > 0 && <div className="flex justify-between text-sm"><span className="text-gray-500">SGST</span><span>₹{Number(purchase.totalSgst || 0).toFixed(2)}</span></div>}
+            {purchase.totalIgst > 0 && <div className="flex justify-between text-sm"><span className="text-gray-500">IGST</span><span>₹{Number(purchase.totalIgst || 0).toFixed(2)}</span></div>}
+            {purchase.roundOff !== 0 && <div className="flex justify-between text-sm"><span className="text-gray-500">Round Off</span><span>₹{Number(purchase.roundOff || 0).toFixed(2)}</span></div>}
+            <div className="flex justify-between font-bold text-lg border-t pt-2"><span>Grand Total</span><span>₹{Number(purchase.grandTotal || 0).toFixed(2)}</span></div>
+            <div className="flex justify-between text-sm text-green-600"><span>Amount Paid</span><span>₹{Number(purchase.amountPaid || 0).toFixed(2)}</span></div>
+            {purchase.amountDue > 0 && <div className="flex justify-between text-sm text-red-600 font-medium"><span>Amount Due</span><span>₹{Number(purchase.amountDue || 0).toFixed(2)}</span></div>}
+          </div>
+        </div>
+
+        {purchase.notes && (
+          <div className="mt-4 pt-4 border-t">
+            <p className="text-xs text-gray-500 font-semibold uppercase mb-1">Notes</p>
+            <p className="text-sm text-gray-600">{purchase.notes}</p>
+          </div>
+        )}
+
+        <div className="mt-8 pt-6 border-t flex items-center justify-end gap-4">
+          <div className="text-right text-[11px] text-gray-500">
+            <p className="font-semibold uppercase tracking-wide text-gray-700">Scan to view bill</p>
+            <p className="mt-1">Purchase: {purchase.purchaseNumber}</p>
+          </div>
+          <div className="bg-white border border-gray-200 rounded-md p-2 shadow-sm">
+            <QRCodeSVG value={qrValue} size={110} bgColor="#ffffff" fgColor="#111827" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default PurchaseView;

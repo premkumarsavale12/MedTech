@@ -19,11 +19,14 @@ export const generateEInvoice = async (req, res, next) => {
     const irn = crypto.createHash('sha256').update(rawData).digest('hex');
     const ackNo = `${Date.now()}`.slice(-10);
     const ackDate = new Date();
+    const qrPayload = `GSTIN:${business?.gstin || ''}|INV:${sale.invoiceNumber}|DT:${ackDate.toISOString().split('T')[0]}|VAL:${sale.grandTotal}|IRN:${irn}`;
+    const baseUrl = `${req.protocol || 'http'}://${req.get('host') || 'localhost:5173'}`;
+    const invoiceUrl = `${baseUrl}/sales/${sale._id}`;
 
     sale.irn = irn;
     sale.ackNo = ackNo;
     sale.ackDate = ackDate;
-    sale.signedQRCode = `GSTIN:${business?.gstin || ''}|INV:${sale.invoiceNumber}|DT:${ackDate.toISOString().split('T')[0]}|VAL:${sale.grandTotal}|IRN:${irn}`;
+    sale.signedQRCode = `${invoiceUrl}?qr=${encodeURIComponent(qrPayload)}`;
     await sale.save();
 
     res.status(200).json(new ApiResponse(200, {

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
+import { QRCodeSVG } from 'qrcode.react';
 import { Printer, ArrowLeft, XCircle } from 'lucide-react';
 
 const InvoiceView = () => {
@@ -40,6 +41,7 @@ const InvoiceView = () => {
   if (!sale) return null;
 
   const isCancelled = sale.status === 'cancelled';
+  const qrValue = sale.signedQRCode || `${window.location.origin}/sales/${sale._id}`;
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
@@ -76,8 +78,14 @@ const InvoiceView = () => {
             <h1 className="text-2xl font-bold text-gray-800">TAX INVOICE</h1>
             <p className="text-gray-500 text-sm mt-1">#{sale.invoiceNumber}</p>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-gray-500">Date: {new Date(sale.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+
+          <div className="flex items-start gap-4">
+            <div className="text-right">
+              <p className="text-sm text-gray-500">Date: {new Date(sale.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+            </div>
+            <div className="bg-white border border-gray-200 rounded-md p-2 shadow-sm">
+              <QRCodeSVG value={qrValue} size={74} bgColor="#ffffff" fgColor="#111827" />
+            </div>
           </div>
         </div>
 
@@ -167,6 +175,7 @@ const InvoiceView = () => {
             <p className="text-sm text-gray-600">{sale.notes}</p>
           </div>
         )}
+
       </div>
     </div>
   );
