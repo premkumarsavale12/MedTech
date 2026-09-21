@@ -83,6 +83,24 @@ export const processSalesReturn = async ({ businessId, userId, returnData, prefi
       createdBy: userId
     }], { session });
 
+    if (saleId || invoiceNumber) {
+      const saleQuery = { businessId };
+      if (saleId) saleQuery._id = saleId;
+      else saleQuery.invoiceNumber = invoiceNumber;
+
+      const sale = await Sale.findOne(saleQuery).session(session);
+      if (sale) {
+        const returnAmount = parseFloat(grandTotal.toFixed(2));
+        sale.status = 'returned';
+        sale.paymentStatus = 'returned';
+        sale.returnedAt = new Date();
+        sale.returnedBy = userId;
+        sale.returnReason = reason || 'Customer return';
+        sale.returnedAmount = (sale.returnedAmount || 0) + returnAmount;
+        await sale.save({ session });
+      }
+    }
+
     // Manual customer entry is used; no customer receivable module is required.
     await session.commitTransaction();
     session.endSession();

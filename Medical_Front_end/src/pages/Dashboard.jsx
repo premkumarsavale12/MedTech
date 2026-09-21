@@ -264,7 +264,9 @@ const Dashboard = () => {
                       <td className="py-2.5 text-right font-bold text-gray-800">{formatINR(s.grandTotal)}</td>
                       <td className="py-2.5 text-right">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize ${
-                          s.paymentStatus === 'paid' ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'
+                          s.paymentStatus === 'paid' ? 'bg-green-50 text-green-700' :
+                          s.paymentStatus === 'returned' ? 'bg-violet-50 text-violet-700' :
+                          'bg-amber-50 text-amber-700'
                         }`}>
                           {s.paymentStatus}
                         </span>

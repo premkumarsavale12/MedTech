@@ -21,6 +21,13 @@ const PurchaseForm = () => {
   const [paymentMode, setPaymentMode] = useState('cash');
   const [submitting, setSubmitting] = useState(false);
 
+  const generateVendorInvoiceNumber = (selectedSupplierId, selectedDate) => {
+    const supplier = suppliers.find(s => s._id === selectedSupplierId);
+    const supplierCode = supplier?.name?.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'SUP';
+    const dateCode = (selectedDate || new Date().toISOString().split('T')[0]).replace(/-/g, '');
+    return `VIN-${supplierCode}-${dateCode}-${String(Date.now()).slice(-5)}`;
+  };
+
   useEffect(() => {
     const fetchSuppliers = async () => {
       try {
@@ -30,6 +37,18 @@ const PurchaseForm = () => {
     };
     fetchSuppliers();
   }, []);
+
+  useEffect(() => {
+    if (!supplierId) {
+      setSupplierInvoiceNumber('');
+      return;
+    }
+
+    setSupplierInvoiceNumber(prev => {
+      if (prev && prev.trim()) return prev;
+      return generateVendorInvoiceNumber(supplierId, purchaseDate);
+    });
+  }, [supplierId, purchaseDate]);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
