@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../utils/axios';
-import toast from 'react-hot-toast';
+import { showSuccess, showError } from '../../utils/swal';
 import { Plus, Search, Phone, Mail, FileText, UserPlus, X } from 'lucide-react';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
@@ -45,12 +45,12 @@ const SuppliersList = () => {
     setSubmitting(true);
     try {
       const res = await api.post('/suppliers', formData);
-      toast.success(res.message || 'Supplier created');
+      showSuccess('Supplier added', res.message || 'Supplier created successfully.');
       setShowModal(false);
       setFormData({ name: '', companyName: '', mobile: '', email: '', gstin: '', address: '', city: '', state: '', pincode: '' });
       fetchSuppliers();
     } catch (err) {
-      // handled
+      showError('Failed to add supplier', 'Please check the form and try again.');
     } finally {
       setSubmitting(false);
     }

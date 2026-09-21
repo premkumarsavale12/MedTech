@@ -1,5 +1,5 @@
 import axios from 'axios';
-import toast from 'react-hot-toast';
+import { showError } from './swal';
 
 const defaultApiUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
   ? 'http://localhost:5000'
@@ -27,7 +27,7 @@ api.interceptors.response.use(
   (response) => response.data,
   (error) => {
     if (error.code === 'ECONNABORTED') {
-      toast.error('Request timed out. Server may be starting up — please try again.');
+      showError('Request timed out', 'Server may be starting up — please try again.');
       return Promise.reject(error);
     }
 
@@ -37,11 +37,11 @@ api.interceptors.response.use(
       localStorage.removeItem('token');
       window.location.href = '/login';
     } else if (error.response?.status === 403) {
-      toast.error('Access denied. You do not have permission.');
+      showError('Access denied', 'You do not have permission.');
     } else if (error.response?.status === 500) {
-      toast.error(message !== 'Something went wrong. Please try again.' ? message : 'Server error. Please try again later.');
+      showError('Server error', message !== 'Something went wrong. Please try again.' ? message : 'Server error. Please try again later.');
     } else {
-      toast.error(message);
+      showError('Request failed', message);
     }
 
     return Promise.reject(error);
