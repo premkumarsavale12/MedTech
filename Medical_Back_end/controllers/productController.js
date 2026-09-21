@@ -11,7 +11,6 @@ export const createProduct = async (req, res, next) => {
     if (!businessId) throw new ApiError(400, 'User is not linked to a business');
 
     const productData = { ...req.body, businessId, currentStock: 0 };
-    
     // Check if SKU exists
     const exists = await Product.findOne({ businessId, sku: productData.sku });
     if (exists) throw new ApiError(400, 'Product with this SKU already exists');
@@ -41,8 +40,8 @@ export const createProduct = async (req, res, next) => {
 export const getProducts = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
-    const { 
-      page = 1, limit = 10, search, categoryId, stockStatus 
+    const {
+      page = 1, limit = 10, search, categoryId, stockStatus
     } = req.query;
 
     const query = { businessId };
@@ -55,7 +54,6 @@ export const getProducts = async (req, res, next) => {
       ];
     }
     if (categoryId) query.categoryId = categoryId;
-    
     if (stockStatus === 'low') query.$expr = { $lte: ['$currentStock', '$minimumStock'] };
     if (stockStatus === 'out') query.currentStock = { $lte: 0 };
 
@@ -107,9 +105,7 @@ export const deleteProduct = async (req, res, next) => {
     const { id } = req.params;
     const businessId = req.user.businessId;
     const product = await Product.findOneAndDelete({ _id: id, businessId });
-    
     if (!product) throw new ApiError(404, 'Product not found');
-    
     res.status(200).json(new ApiResponse(200, {}, 'Product deleted successfully'));
   } catch (error) {
     next(error);
@@ -123,9 +119,7 @@ export const getProductById = async (req, res, next) => {
     const businessId = req.user.businessId;
     const product = await Product.findOne({ _id: id, businessId })
       .populate('categoryId brandId unitId');
-      
     if (!product) throw new ApiError(404, 'Product not found');
-    
     res.status(200).json(new ApiResponse(200, { product }, 'Product retrieved'));
   } catch (error) {
     next(error);
@@ -137,7 +131,6 @@ export const exportProductsCsv = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
     const products = await Product.find({ businessId }).lean();
-    
     if (products.length === 0) {
       return res.status(404).send('No products found to export');
     }
@@ -307,6 +300,24 @@ const parseNumber = (val, defaultVal = 0) => {
   return isNaN(num) ? defaultVal : num;
 };
 
+const normalizeImportKey = (key = '') => {
+  return String(key || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+};
+
+const getRowValue = (row, aliases = []) => {
+  for (const alias of aliases) {
+    const normalizedAlias = normalizeImportKey(alias);
+    const value = row[normalizedAlias];
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      return value;
+    }
+  }
+  return '';
+};
+
 // Import Products from CSV or Excel file (.xlsx, .xls, .xlse, .csv)
 export const importProductsCsv = async (req, res, next) => {
   try {
@@ -394,61 +405,34 @@ export const importProductsCsv = async (req, res, next) => {
 
       const normalized = {};
       for (const [key, val] of Object.entries(row)) {
-        const cleanKey = key.toLowerCase().replace(/[\s_\-\.\/\(\)]/g, '');
-        normalized[cleanKey] = typeof val === 'string' ? val.trim() : val;
+        normalized[normalizeImportKey(key)] = typeof val === 'string' ? val.trim() : val;
       }
 
-      const name = normalized['name'] ||
-        normalized['productname'] ||
-        normalized['itemname'] ||
-        normalized['item'] ||
-        normalized['medicine'] ||
-        normalized['medicinename'] ||
-        normalized['product'] ||
-        normalized['title'] ||
-        normalized['drugname'] ||
-        '';
+      const name = getRowValue(normalized, [
+        'name', 'productname', 'itemname', 'item', 'medicine', 'medicinename',
+        'product', 'title', 'drugname'
+      ]);
 
-      let sku = normalized['sku'] ||
-        normalized['productcode'] ||
-        normalized['itemcode'] ||
-        normalized['code'] ||
-        normalized['itemno'] ||
-        normalized['itemnumber'] ||
-        normalized['productid'] ||
-        normalized['skucode'] ||
-        '';
+      let sku = getRowValue(normalized, [
+        'sku', 'productcode', 'itemcode', 'code', 'itemno', 'itemnumber',
+        'productid', 'skucode'
+      ]);
 
-      const barcode = normalized['barcode'] ||
-        normalized['barcodeean'] ||
-        normalized['bar_code'] ||
-        normalized['ean'] ||
-        normalized['upc'] ||
-        '';
+      const barcode = getRowValue(normalized, [
+        'barcode', 'barcodeean', 'bar_code', 'ean', 'upc'
+      ]);
 
-      const hsnCode = normalized['hsncode'] ||
-        normalized['hsn'] ||
-        normalized['hsn_code'] ||
-        '';
+      const hsnCode = getRowValue(normalized, ['hsncode', 'hsn', 'hsn_code']);
 
-      const gstRate = parseNumber(normalized['gstrate'] || normalized['gst'] || normalized['tax'] || normalized['taxrate'] || 0, 0);
+      const gstRate = parseNumber(getRowValue(normalized, ['gstrate', 'gst', 'tax', 'taxrate']) || 0, 0);
 
       let sellingPrice = parseNumber(
-        normalized['sellingprice'] ||
-        normalized['salesprice'] ||
-        normalized['price'] ||
-        normalized['saleprice'] ||
-        normalized['selling'] ||
-        normalized['rate'] ||
-        0,
+        getRowValue(normalized, ['sellingprice', 'salesprice', 'price', 'saleprice', 'selling', 'rate']) || 0,
         0
       );
 
       const mrp = parseNumber(
-        normalized['mrp'] ||
-        normalized['maximumretailprice'] ||
-        normalized['retailprice'] ||
-        sellingPrice,
+        getRowValue(normalized, ['mrp', 'maximumretailprice', 'retailprice']) || sellingPrice,
         sellingPrice
       );
 
@@ -457,13 +441,7 @@ export const importProductsCsv = async (req, res, next) => {
       }
 
       let purchasePrice = parseNumber(
-        normalized['purchaseprice'] ||
-        normalized['costprice'] ||
-        normalized['buyprice'] ||
-        normalized['purchase'] ||
-        normalized['cost'] ||
-        normalized['buyingprice'] ||
-        0,
+        getRowValue(normalized, ['purchaseprice', 'costprice', 'buyprice', 'purchase', 'cost', 'buyingprice']) || 0,
         0
       );
 
@@ -472,53 +450,26 @@ export const importProductsCsv = async (req, res, next) => {
       }
 
       const openingStock = parseNumber(
-        normalized['openingstock'] ||
-        normalized['qty'] ||
-        normalized['quantity'] ||
-        normalized['stock'] ||
-        normalized['initialstock'] ||
-        normalized['openingqty'] ||
-        normalized['opstock'] ||
-        0,
+        getRowValue(normalized, ['openingstock', 'qty', 'quantity', 'stock', 'initialstock', 'openingqty', 'opstock']) || 0,
         0
       );
 
       const minimumStock = parseNumber(
-        normalized['minimumstock'] ||
-        normalized['minstock'] ||
-        normalized['minqty'] ||
-        normalized['reorderlevel'] ||
-        0,
+        getRowValue(normalized, ['minimumstock', 'minstock', 'minqty', 'reorderlevel']) || 0,
         0
       );
 
       const maximumStock = parseNumber(
-        normalized['maximumstock'] ||
-        normalized['maxstock'] ||
-        normalized['maxqty'] ||
-        0,
+        getRowValue(normalized, ['maximumstock', 'maxstock', 'maxqty']) || 0,
         0
       );
 
-      const batchNumber = normalized['batchnumber'] ||
-        normalized['batch'] ||
-        normalized['batchno'] ||
-        normalized['lot'] ||
-        normalized['lotno'] ||
-        '';
+      const batchNumber = getRowValue(normalized, ['batchnumber', 'batch', 'batchno', 'lot', 'lotno']);
 
-      const expiryDateRaw = normalized['expirydate'] ||
-        normalized['expiry'] ||
-        normalized['expdate'] ||
-        normalized['exp'] ||
-        null;
+      const expiryDateRaw = getRowValue(normalized, ['expirydate', 'expiry', 'expdate', 'exp']) || null;
       const parsedExpiryDate = parseExcelDate(expiryDateRaw);
 
-      const description = normalized['description'] ||
-        normalized['desc'] ||
-        normalized['details'] ||
-        normalized['notes'] ||
-        '';
+      const description = getRowValue(normalized, ['description', 'desc', 'details', 'notes']);
 
       if (!name) {
         errors.push(`Row ${rowNum}: Missing Product Name`);

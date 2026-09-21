@@ -37,7 +37,7 @@ const saleSchema = new mongoose.Schema({
   invoiceDate: { type: Date, default: Date.now },
   invoiceType: { type: String, enum: ['B2B', 'B2C'], default: 'B2C' },
 
-  customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
+  customerId: { type: mongoose.Schema.Types.ObjectId },
   customerName: { type: String, default: 'Walk-in Customer' },
   customerMobile: { type: String },
   doctorName: { type: String },

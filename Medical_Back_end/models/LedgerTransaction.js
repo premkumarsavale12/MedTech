@@ -12,7 +12,7 @@ const ledgerTransactionSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     refPath: 'partyType'
   },
-  customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
+  customerId: { type: mongoose.Schema.Types.ObjectId },
   supplierId: { type: mongoose.Schema.Types.ObjectId, ref: 'Supplier' },
   
   type: {

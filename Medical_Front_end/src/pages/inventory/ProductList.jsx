@@ -7,7 +7,11 @@ import Pagination from '../../components/ui/Pagination';
 import SearchFilter from '../../components/ui/SearchFilter';
 import { Plus, Edit, Trash2, Activity, Upload, Download, FileSpreadsheet, X, CheckCircle, AlertTriangle } from 'lucide-react';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://med-soft-backend.onrender.com').replace(/\/$/, '');
+const defaultApiUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+  ? 'http://localhost:5000'
+  : 'https://med-soft-backend.onrender.com';
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/$/, '');
 
 const ProductList = () => {
   const location = useLocation();

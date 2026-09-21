@@ -24,7 +24,6 @@ export const createSale = async (req, res, next) => {
     });
 
     const populatedSale = await Sale.findById(sale._id)
-      .populate('customerId', 'name mobile')
       .populate('createdBy', 'name');
 
     res.status(201).json(new ApiResponse(201, { sale: populatedSale }, `Invoice ${sale.invoiceNumber} created successfully`));
@@ -55,7 +54,6 @@ export const getSales = async (req, res, next) => {
     }
 
     const sales = await Sale.find(query)
-      .populate('customerId', 'name mobile')
       .populate('createdBy', 'name')
       .limit(limit * 1)
       .skip((page - 1) * limit)
@@ -80,7 +78,6 @@ export const getSaleById = async (req, res, next) => {
     const { id } = req.params;
     const businessId = req.user.businessId;
     const sale = await Sale.findOne({ _id: id, businessId })
-      .populate('customerId', 'name mobile email address gstin')
       .populate('createdBy', 'name');
 
     if (!sale) throw new ApiError(404, 'Sale not found');
