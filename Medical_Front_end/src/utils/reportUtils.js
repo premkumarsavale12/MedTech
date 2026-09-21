@@ -1,7 +1,3 @@
-/**
- * Shared utility to export report data as CSV or trigger print.
- */
-
 export const exportToCSV = (data, columns, filename = 'report') => {
   if (!data || data.length === 0) return;
 

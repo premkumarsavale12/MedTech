@@ -290,5 +290,4 @@ const SuppliersList = () => {
     </div>
   );
 };
-
 export default SuppliersList;

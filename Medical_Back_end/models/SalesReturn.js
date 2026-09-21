@@ -18,7 +18,7 @@ const salesReturnSchema = new mongoose.Schema({
   invoiceNumber: { type: String },
   returnDate: { type: Date, default: Date.now },
 
-  customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
+  customerId: { type: mongoose.Schema.Types.ObjectId },
   customerName: { type: String, default: 'Walk-in Customer' },
 
   items: [salesReturnItemSchema],

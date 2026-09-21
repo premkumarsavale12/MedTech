@@ -7,7 +7,11 @@ import Pagination from '../../components/ui/Pagination';
 import SearchFilter from '../../components/ui/SearchFilter';
 import { Plus, Edit, Trash2, Activity, Upload, Download, FileSpreadsheet, X, CheckCircle, AlertTriangle } from 'lucide-react';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://med-soft-backend.onrender.com').replace(/\/$/, '');
+const defaultApiUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+  ? 'http://localhost:5000'
+  : 'https://med-soft-backend.onrender.com';
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/$/, '');
 
 const ProductList = () => {
   const location = useLocation();
@@ -88,7 +92,7 @@ const ProductList = () => {
       const res = await axios.post('/products/import/csv', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      setImportResult(res.data);
+      setImportResult(res.data || res);
       toast.success(res.message || 'Bulk products imported successfully!');
       fetchProducts();
     } catch (err) {
@@ -274,7 +278,7 @@ const ProductList = () => {
               <form onSubmit={handleUploadImport} className="space-y-4">
                 <div>
                   <label className="block text-gray-700 font-semibold mb-1">
-                    Select File (.xlsx, .xls, or .csv) *
+                    Select File (.xlsx, .xls, .xlse, or .csv) *
                   </label>
                   <div className="border-2 border-dashed border-gray-200 hover:border-indigo-400 rounded-xl p-6 text-center cursor-pointer bg-gray-50/50 transition-colors"
                     onClick={() => fileInputRef.current?.click()}
@@ -284,13 +288,13 @@ const ProductList = () => {
                       {selectedFile ? selectedFile.name : 'Click to browse or drag file here'}
                     </p>
                     <p className="text-[11px] text-gray-400 mt-1">
-                      Supports Excel spreadsheet (.xlsx, .xls) and Comma-Separated Values (.csv) up to 10MB
+                      Supports Excel spreadsheet (.xlsx, .xls, .xlse) and Comma-Separated Values (.csv) up to 10MB
                     </p>
                     <input
                       type="file"
                       ref={fileInputRef}
                       onChange={handleFileChange}
-                      accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                      accept=".xlsx, .xls, .xlse, .xlsm, .csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, text/csv"
                       className="hidden"
                     />
                   </div>

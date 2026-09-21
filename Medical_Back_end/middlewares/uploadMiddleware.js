@@ -35,10 +35,11 @@ export const upload = multer({
 // Memory storage for CSV and Excel bulk product imports
 const csvFileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
-  if (ext === '.csv' || ext === '.xlsx' || ext === '.xls') {
+  const allowed = ['.csv', '.xlsx', '.xls', '.xlse', '.xlsm', '.xlsb'];
+  if (allowed.includes(ext)) {
     return cb(null, true);
   }
-  cb(new ApiError(400, 'Error: Only .csv or .xlsx / .xls files are allowed'));
+  cb(new ApiError(400, 'Error: Only spreadsheet files (.xlsx, .xls, .xlse, or .csv) are allowed'));
 };
 
 export const csvUpload = multer({

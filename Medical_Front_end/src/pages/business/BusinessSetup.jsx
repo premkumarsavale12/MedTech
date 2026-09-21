@@ -6,7 +6,11 @@ import Input from '../../components/form/Input';
 import Select from '../../components/form/Select';
 import Loading from '../../components/ui/Loading';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://med-soft-backend.onrender.com').replace(/\/$/, '');
+const defaultApiUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+  ? 'http://localhost:5000'
+  : 'https://med-soft-backend.onrender.com';
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/$/, '');
 
 const emptyBusinessValues = {
   businessName: '',
