@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import DashboardLayout from './layouts/DashboardLayout';
@@ -55,9 +55,22 @@ import GSTReports from './pages/reports/GSTReports';
 // Helper to redirect authenticated users away from auth pages
 const AuthRoute = ({ children }) => {
   const { user, loading } = useAuth();
+  const location = useLocation();
+
   if (loading) return null;
-  if (user) return <Navigate to="/" replace />;
+  if (user) {
+    const fallback = location.state?.from?.pathname || '/';
+    return <Navigate to={fallback} replace />;
+  }
+
   return children;
+};
+
+const AppFallback = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) return null;
+  return <Navigate to={user ? '/' : '/login'} replace />;
 };
 
 function AppRoutes() {
@@ -68,6 +81,7 @@ function AppRoutes() {
       <Route path="/register" element={<AuthRoute><Register /></AuthRoute>} />
       <Route path="/forgot-password" element={<AuthRoute><ForgotPassword /></AuthRoute>} />
       <Route path="/reset-password/:resettoken" element={<AuthRoute><ResetPassword /></AuthRoute>} />
+      <Route path="/unauthorized" element={<NotFound />} />
 
       {/* Protected Enterprise Routes */}
       <Route element={<ProtectedRoute />}>
@@ -118,12 +132,12 @@ function AppRoutes() {
           <Route path="/reports/gst" element={<GSTReports />} />
 
           {/* Catch-all route for unknown frontend paths */}
-          <Route path="*" element={<NotFound />} />
+          <Route path="*" element={<AppFallback />} />
         </Route>
       </Route>
 
       {/* Catch-all outside protected area */}
-      <Route path="*" element={<NotFound />} />
+      <Route path="*" element={<AppFallback />} />
     </Routes>
   );
 }
