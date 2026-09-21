@@ -26,6 +26,11 @@ export const createSale = async (req, res, next) => {
     const populatedSale = await Sale.findById(sale._id)
       .populate('createdBy', 'name');
 
+    const baseUrl = `${req.protocol || 'http'}://${req.get('host') || 'localhost:5173'}`;
+    const qrValue = `${baseUrl}/sales/${sale._id}`;
+    populatedSale.signedQRCode = qrValue;
+    await populatedSale.save();
+
     res.status(201).json(new ApiResponse(201, { sale: populatedSale }, `Invoice ${sale.invoiceNumber} created successfully`));
   } catch (error) {
     next(error);

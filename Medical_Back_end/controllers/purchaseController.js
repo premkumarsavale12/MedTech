@@ -20,6 +20,12 @@ export const createPurchase = async (req, res, next) => {
       prefix
     });
 
+    const baseUrl = `${req.protocol || 'http'}://${req.get('host') || 'localhost:5173'}`;
+    const qrValue = `${baseUrl}/purchases/${purchase._id}`;
+    purchase.qrCodeUrl = qrValue;
+    purchase.signedQRCode = qrValue;
+    await purchase.save();
+
     res.status(201).json(new ApiResponse(201, { purchase }, `Purchase ${purchase.purchaseNumber} recorded successfully`));
   } catch (error) { next(error); }
 };
