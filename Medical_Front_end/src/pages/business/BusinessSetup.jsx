@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import Input from '../../components/form/Input';
 import Select from '../../components/form/Select';
 import Loading from '../../components/ui/Loading';
+import { useAuth } from '../../context/AuthContext';
 
 const defaultApiUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
   ? 'http://localhost:5000'
@@ -14,6 +15,7 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/
 
 const emptyBusinessValues = {
   businessName: '',
+  medicalName: '',
   ownerName: '',
   email: '',
   mobile: '',
@@ -35,12 +37,15 @@ const emptyBusinessValues = {
 };
 
 const BusinessSetup = () => {
+  const { user } = useAuth();
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
     defaultValues: emptyBusinessValues
   });
   const [loading, setLoading] = useState(true);
   const [existingLogo, setExistingLogo] = useState(null);
   const [existingSignature, setExistingSignature] = useState(null);
+
+  const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
 
   useEffect(() => {
     const fetchBusiness = async () => {
@@ -103,6 +108,17 @@ const BusinessSetup = () => {
 
   if (loading) return <Loading />;
 
+  if (!isAdmin) {
+    return (
+      <div className="max-w-xl mx-auto pt-10">
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-6 text-center">
+          <h2 className="text-xl font-bold mb-2">Access Restricted</h2>
+          <p>Only administrators can update the business setup and medical name.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto pb-10">
       <h1 className="text-2xl font-bold text-gray-800 mb-6">Business Configuration</h1>
@@ -114,6 +130,7 @@ const BusinessSetup = () => {
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">General Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input label="Business Name" {...register('businessName', { required: 'Required' })} error={errors.businessName} />
+            <Input label="Medical Name" {...register('medicalName', { required: 'Required' })} error={errors.medicalName} />
             <Input label="Owner Name" {...register('ownerName', { required: 'Required' })} error={errors.ownerName} />
             <Input label="Email Address" type="email" {...register('email', { required: 'Required' })} error={errors.email} />
             <Input label="Mobile Number" {...register('mobile', { required: 'Required' })} error={errors.mobile} />

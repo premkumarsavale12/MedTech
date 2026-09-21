@@ -74,7 +74,10 @@ function AppRoutes() {
           {/* Overview */}
           <Route path="/" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/settings/business" element={<BusinessSetup />} />
+
+          <Route element={<ProtectedRoute allowedRoles={['admin', 'superAdmin']} />}>
+            <Route path="/settings/business" element={<BusinessSetup />} />
+          </Route>
 
           {/* Sales & Billing */}
           <Route path="/sales/new" element={<POS />} />
