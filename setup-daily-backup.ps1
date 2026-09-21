@@ -9,7 +9,7 @@ New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
 $action = New-ScheduledTaskAction `
     -Execute 'PowerShell.exe' `
     -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$backupScript`""
-$trigger = New-ScheduledTaskTrigger -Daily -At '5:45 PM'
+$trigger = New-ScheduledTaskTrigger -Daily -At '6:05 PM'
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable
 
 Register-ScheduledTask `
