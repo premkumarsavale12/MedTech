@@ -67,17 +67,21 @@ const saleSchema = new mongoose.Schema({
   amountDue: { type: Number, default: 0 },
   paymentStatus: {
     type: String,
-    enum: ['paid', 'partial', 'credit', 'cancelled'],
+    enum: ['paid', 'partial', 'credit', 'cancelled', 'returned'],
     default: 'paid'
   },
   payments: [paymentDetailSchema],
 
   // Additional
   notes: { type: String },
-  status: { type: String, enum: ['active', 'cancelled', 'on_hold'], default: 'active' },
+  status: { type: String, enum: ['active', 'cancelled', 'on_hold', 'returned'], default: 'active' },
   cancelledAt: { type: Date },
   cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   cancelReason: { type: String },
+  returnedAt: { type: Date },
+  returnedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  returnReason: { type: String },
+  returnedAmount: { type: Number, default: 0 },
 
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true });

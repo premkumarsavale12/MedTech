@@ -16,10 +16,13 @@ export const createSupplier = async (req, res, next) => {
       throw new ApiError(400, 'Supplier name is required');
     }
 
+    const supplierCode = req.body?.supplierCode?.trim();
+
     const supplier = await Supplier.create({
       ...req.body,
       businessId,
       name,
+      supplierCode: supplierCode || undefined,
       companyName: req.body.companyName?.trim() || '',
       mobile: req.body.mobile?.trim() || '',
       email: req.body.email?.trim() || '',
@@ -74,6 +77,12 @@ export const updateSupplier = async (req, res, next) => {
     const { id } = req.params;
     const businessId = req.user.businessId;
     const { outstandingBalance, ...updateData } = req.body;
+
+    if (Object.prototype.hasOwnProperty.call(updateData, 'supplierCode')) {
+      const supplierCode = updateData.supplierCode?.trim();
+      updateData.supplierCode = supplierCode || undefined;
+    }
+
     const supplier = await Supplier.findOneAndUpdate({ _id: id, businessId }, updateData, { new: true });
     if (!supplier) throw new ApiError(404, 'Supplier not found');
     res.status(200).json(new ApiResponse(200, { supplier }, 'Supplier updated'));

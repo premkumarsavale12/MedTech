@@ -38,6 +38,7 @@ export const processPurchase = async ({ businessId, userId, purchaseData, prefix
     const supplier = await Supplier.findOne({ _id: supplierId, businessId }).session(session);
     if (!supplier) throw new ApiError(404, 'Supplier not found');
 
+    const finalSupplierInvoiceNumber = (supplierInvoiceNumber || '').trim() || await getNextSequence(businessId, 'supplier_invoice', 'VIN-', session);
     const purchaseNumber = await getNextSequence(businessId, 'purchase', prefix, session);
 
     let subTotal = 0;
@@ -137,7 +138,7 @@ export const processPurchase = async ({ businessId, userId, purchaseData, prefix
     const [purchase] = await Purchase.create([{
       businessId,
       purchaseNumber,
-      supplierInvoiceNumber,
+      supplierInvoiceNumber: finalSupplierInvoiceNumber,
       purchaseDate: purchaseData.purchaseDate || new Date(),
       supplierId: supplier._id,
       supplierName: supplier.name,

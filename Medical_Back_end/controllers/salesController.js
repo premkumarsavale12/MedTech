@@ -38,7 +38,14 @@ export const getSales = async (req, res, next) => {
     const businessId = req.user.businessId;
     const { page = 1, limit = 15, search, status, from, to } = req.query;
 
-    const query = { businessId, status: { $ne: 'on_hold' } };
+    const query = { businessId };
+
+    if (status === 'returned') {
+      query.status = 'returned';
+    } else {
+      query.status = { $nin: ['on_hold', 'returned'] };
+      if (status) query.paymentStatus = status;
+    }
 
     if (search) {
       query.$or = [
@@ -46,7 +53,6 @@ export const getSales = async (req, res, next) => {
         { customerName: { $regex: search, $options: 'i' } }
       ];
     }
-    if (status) query.paymentStatus = status;
     if (from || to) {
       query.invoiceDate = {};
       if (from) query.invoiceDate.$gte = new Date(from);

@@ -10,7 +10,8 @@ const STATUS_COLORS = {
   paid: 'bg-green-100 text-green-700',
   partial: 'bg-yellow-100 text-yellow-700',
   credit: 'bg-red-100 text-red-700',
-  cancelled: 'bg-gray-100 text-gray-500'
+  cancelled: 'bg-gray-100 text-gray-500',
+  returned: 'bg-violet-100 text-violet-700'
 };
 
 const SalesHistory = () => {
@@ -72,6 +73,7 @@ const SalesHistory = () => {
           <option value="partial">Partial</option>
           <option value="credit">Credit</option>
           <option value="cancelled">Cancelled</option>
+          <option value="returned">Returned</option>
         </select>
       </div>
 
