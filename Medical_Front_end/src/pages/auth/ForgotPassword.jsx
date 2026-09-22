@@ -14,8 +14,9 @@ const ForgotPassword = () => {
       const res = await axios.post('/auth/forgot-password', data);
       toast.success(res.message);
       setSuccess(true);
-    } catch (error) {
-      // Error is handled by axios interceptor
+    }
+     catch (error) {
+  
     }
   };
 

@@ -1,8 +1,5 @@
 import React from 'react';
 
-/**
- * Reusable report table with optional totals row.
- */
 const ReportTable = ({ columns, data, totalsRow, emptyMessage = 'No data found for the selected period.' }) => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">

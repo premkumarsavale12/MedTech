@@ -3,7 +3,7 @@ import { Bell, User, LogOut, Settings, Menu, CheckCheck, ChevronRight } from 'lu
 import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
-// Page title derived from current route
+
 const routeTitles = {
   '/': 'Dashboard',
   '/sales/new': 'New Sale (POS)',
@@ -299,5 +299,4 @@ const Navbar = ({ onToggleSidebar }) => {
     </header>
   );
 };
-
 export default Navbar;
