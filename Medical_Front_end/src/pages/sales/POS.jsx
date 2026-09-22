@@ -368,9 +368,7 @@ const POS = () => {
             <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">
               Patient / Customer Details
             </label>
-            <span className="text-[10px] bg-gray-100 text-gray-600 font-bold px-1.5 py-0.5 rounded">
-              Manual
-            </span>
+          
           </div>
 
           {/* Customer / Patient Name Input */}
