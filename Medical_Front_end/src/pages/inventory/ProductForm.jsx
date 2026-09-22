@@ -105,12 +105,12 @@ const ProductForm = () => {
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Inventory Rules</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Input 
-              label="Opening Stock" 
-              type="number" 
+            <Input
+              label="Opening Stock"
+              type="number"
               {...register('openingStock', {
                 onChange: e => setOpeningStock(Number(e.target.value) || 0)
-              })} 
+              })}
             />
             <Input label="Minimum Stock Level" type="number" {...register('minimumStock')} />
             <Input label="Maximum Stock Level" type="number" {...register('maximumStock')} />
