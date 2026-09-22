@@ -38,8 +38,6 @@ const businessSchema = new mongoose.Schema(
     invoicePrefix: { type: String, default: 'INV-' },
     invoiceStartNumber: { type: Number, default: 1 },
     termsAndConditions: { type: String, default: '' },
-
-    // Media (Storing local paths or URLs)
     logo: { type: String, default: '' },
     signature: { type: String, default: '' },
   },
@@ -47,6 +45,5 @@ const businessSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
-
 const Business = mongoose.model('Business', businessSchema);
 export default Business;
