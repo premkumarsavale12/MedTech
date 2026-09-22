@@ -204,17 +204,24 @@ export const searchProductsForPOS = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
     const { q } = req.query;
-    if (!q) return res.status(200).json(new ApiResponse(200, { products: [] }, 'OK'));
 
-    const products = await Product.find({
+    const query = {
       businessId,
-      currentStock: { $gt: 0 },
-      $or: [
-        { name: { $regex: q, $options: 'i' } },
-        { sku: { $regex: q, $options: 'i' } },
-        { barcode: q } // Exact barcode match for scanner
-      ]
-    }).limit(20).select('name sku barcode sellingPrice purchasePrice mrp gstRate currentStock unitId');
+      currentStock: { $gt: 0 }
+    };
+
+    if (q?.trim()) {
+      query.$or = [
+        { name: { $regex: q.trim(), $options: 'i' } },
+        { sku: { $regex: q.trim(), $options: 'i' } },
+        { barcode: q.trim() } // Exact barcode match for scanner
+      ];
+    }
+
+    const products = await Product.find(query)
+      .limit(20)
+      .sort({ name: 1 })
+      .select('name sku barcode sellingPrice purchasePrice mrp gstRate currentStock unitId');
 
     res.status(200).json(new ApiResponse(200, { products }, 'Products found'));
   } catch (error) {

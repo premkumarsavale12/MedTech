@@ -4,6 +4,15 @@ import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import { Search, X, Plus, Minus, Trash2, ShoppingCart, User, Tag, Printer, Phone } from 'lucide-react';
 
+const getMedicineName = (product) => (
+  product.name ||
+  product.productName ||
+  product.medicineName ||
+  product.medicine?.name ||
+  product.title ||
+  (product.sku ? `Medicine (${product.sku})` : 'Unnamed medicine')
+);
+
 // ─── Cart Item Row ──────────────────────────────────────────────────────────
 const CartItem = ({ item, onQtyChange, onRateChange, onDiscountChange, onRemove }) => (
   <tr className="border-b border-gray-100">
@@ -157,10 +166,11 @@ const POS = () => {
   // Product search
   useEffect(() => {
     const timer = setTimeout(async () => {
-      if (searchQuery.trim().length < 1) { setSearchResults([]); return; }
       try {
-        const res = await api.get('/sales/products/search', { params: { q: searchQuery } });
-        setSearchResults(res.data.products);
+        const query = searchQuery.trim();
+        const res = await api.get('/sales/products/search', query ? { params: { q: query } } : undefined);
+        const products = res?.data?.products || res?.products || (Array.isArray(res?.data) ? res.data : []);
+        setSearchResults(Array.isArray(products) ? products : []);
       } catch { setSearchResults([]); }
     }, 300);
     return () => clearTimeout(timer);
@@ -182,7 +192,7 @@ const POS = () => {
       }
       const newItem = {
         productId: product._id,
-        name: product.name,
+        name: getMedicineName(product),
         sku: product.sku,
         rate: product.sellingPrice,
         mrp: product.mrp,
@@ -279,7 +289,13 @@ const POS = () => {
       toast.success(res.message);
       setShowPayModal(false);
       navigate(`/sales/${res.data.sale._id}`);
-    } catch { } finally { setSubmitting(false); }
+    }
+    catch {
+
+    }
+    finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -301,13 +317,13 @@ const POS = () => {
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
-          {searchResults.length > 0 && (
+          {searchQuery.trim() && searchResults.length > 0 && (
             <div className="absolute top-full left-4 right-4 max-w-xl z-30 bg-white border border-gray-200 rounded-lg shadow-xl mt-1">
               {searchResults.map(p => (
                 <button key={p._id} onClick={() => addToCart(p)}
                   className="w-full flex justify-between items-center px-4 py-2.5 hover:bg-blue-50 text-left border-b last:border-0">
                   <div>
-                    <p className="font-medium text-gray-800">{p.name}</p>
+                    <p className="font-medium text-gray-800">{getMedicineName(p)}</p>
                     <p className="text-xs text-gray-500">SKU: {p.sku} | Stock: {p.currentStock}</p>
                   </div>
                   <div className="text-right">
@@ -323,11 +339,33 @@ const POS = () => {
         {/* Cart Table */}
         <div className="flex-1 overflow-y-auto p-4">
           {cart.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-gray-400">
-              <ShoppingCart className="w-16 h-16 mb-3 opacity-30" />
-              <p className="text-lg">Cart is empty</p>
-              <p className="text-sm">Search for a product above to add items</p>
-            </div>
+            !searchQuery.trim() && (
+              <div className="h-full max-w-3xl rounded-lg  p-4">
+                <div className="flex items-center gap-2 mb-3 text-gray-700">
+                  <ShoppingCart className="w-5 h-5 text-blue-500" />
+                  <p className="font-semibold">Available medicines</p>
+                </div>
+                {searchResults.length === 0 ? (
+                  <p className="text-sm text-gray-400">No medicines with available stock.</p>
+                ) : (
+                  <div className="divide-y divide-gray-100">
+                    {searchResults.map(product => (
+                      <button
+                        key={product._id}
+                        onClick={() => addToCart(product)}
+                        className="w-full flex justify-between items-center py-3 text-left hover:bg-blue-50 rounded px-2"
+                      >
+                        <div>
+                          <p className="font-medium text-gray-800">{getMedicineName(product)}</p>
+                          <p className="text-xs text-gray-500">SKU: {product.sku} | Stock: {product.currentStock}</p>
+                        </div>
+                        <span className="font-semibold text-blue-600">₹{product.sellingPrice}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
           ) : (
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
               <table className="w-full">
