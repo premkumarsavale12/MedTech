@@ -38,17 +38,12 @@ const PurchaseForm = () => {
     fetchSuppliers();
   }, []);
 
-  useEffect(() => {
-    if (!supplierId) {
-      setSupplierInvoiceNumber('');
-      return;
-    }
-
-    setSupplierInvoiceNumber(prev => {
-      if (prev && prev.trim()) return prev;
-      return generateVendorInvoiceNumber(supplierId, purchaseDate);
-    });
-  }, [supplierId, purchaseDate]);
+  const handleSupplierChange = (selectedSupplierId) => {
+    setSupplierId(selectedSupplierId);
+    setSupplierInvoiceNumber(
+      selectedSupplierId ? generateVendorInvoiceNumber(selectedSupplierId, purchaseDate) : ''
+    );
+  };
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -155,7 +150,7 @@ const PurchaseForm = () => {
             <select
               required
               value={supplierId}
-              onChange={e => setSupplierId(e.target.value)}
+              onChange={e => handleSupplierChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:ring-1 focus:ring-blue-500"
             >
               <option value="">-- Choose Vendor --</option>
