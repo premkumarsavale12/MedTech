@@ -3,7 +3,7 @@ import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
-import { PlusCircle, DollarSign, X } from 'lucide-react';
+import { PlusCircle, DollarSign, X, Pencil, Trash2 } from 'lucide-react';
 
 const ExpenseList = () => {
   const [expenses, setExpenses] = useState([]);
@@ -16,8 +16,9 @@ const ExpenseList = () => {
 
   // Modal
   const [showModal, setShowModal] = useState(false);
+  const [editingExpense, setEditingExpense] = useState(null);
   const [formData, setFormData] = useState({
-    categoryId: '', categoryName: '', amount: '', paymentMode: 'cash', referenceNumber: '', notes: ''
+    categoryId: '', categoryName: '', amount: '', paymentMode: 'cash', referenceNumber: '', notes: '', date: ''
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -45,6 +46,38 @@ const ExpenseList = () => {
     fetchCategories();
   }, [selectedCategory, page]);
 
+  const resetForm = () => {
+    setFormData({
+      categoryId: '',
+      categoryName: '',
+      amount: '',
+      paymentMode: 'cash',
+      referenceNumber: '',
+      notes: '',
+      date: ''
+    });
+    setEditingExpense(null);
+  };
+
+  const openCreateModal = () => {
+    resetForm();
+    setShowModal(true);
+  };
+
+  const openEditModal = (expense) => {
+    setEditingExpense(expense);
+    setFormData({
+      categoryId: expense.categoryId || '',
+      categoryName: expense.categoryName || '',
+      amount: expense.amount || '',
+      paymentMode: expense.paymentMode || 'cash',
+      referenceNumber: expense.referenceNumber || '',
+      notes: expense.notes || '',
+      date: expense.date ? new Date(expense.date).toISOString().slice(0, 10) : ''
+    });
+    setShowModal(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -52,14 +85,36 @@ const ExpenseList = () => {
       const cat = categories.find(c => c._id === formData.categoryId);
       const payload = {
         ...formData,
-        categoryName: cat?.name || 'General'
+        categoryName: cat?.name || formData.categoryName || 'General',
+        amount: Number(formData.amount),
+        date: formData.date || new Date().toISOString()
       };
-      const res = await api.post('/expenses', payload);
-      toast.success(res.message || 'Expense recorded successfully');
+
+      const res = editingExpense
+        ? await api.put(`/expenses/${editingExpense._id}`, payload)
+        : await api.post('/expenses', payload);
+
+      toast.success(res.message || (editingExpense ? 'Expense updated successfully' : 'Expense recorded successfully'));
       setShowModal(false);
-      setFormData({ categoryId: '', categoryName: '', amount: '', paymentMode: 'cash', referenceNumber: '', notes: '' });
+      resetForm();
       fetchExpenses();
-    } catch { } finally { setSubmitting(false); }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to save expense');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (expense) => {
+    if (!window.confirm(`Delete ${expense.expenseNumber}?`)) return;
+
+    try {
+      const res = await api.delete(`/expenses/${expense._id}`);
+      toast.success(res.message || 'Expense deleted successfully');
+      fetchExpenses();
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to delete expense');
+    }
   };
 
   const columns = [
@@ -68,7 +123,17 @@ const ExpenseList = () => {
     { header: 'Category', cell: r => <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">{r.categoryName}</span> },
     { header: 'Mode', cell: r => <span className="uppercase text-xs font-medium text-gray-600">{r.paymentMode}</span> },
     { header: 'Notes', key: 'notes', cell: r => r.notes || '-' },
-    { header: 'Amount (₹)', cell: r => <span className="font-bold text-sm text-red-600">₹{Number(r.amount || 0).toLocaleString('en-IN')}</span> }
+    { header: 'Amount (₹)', cell: r => <span className="font-bold text-sm text-red-600">₹{Number(r.amount || 0).toLocaleString('en-IN')}</span> },
+    { header: 'Actions', cell: r => (
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => openEditModal(r)} className="text-amber-600 hover:text-amber-800" title="Edit expense">
+          <Pencil className="w-4 h-4" />
+        </button>
+        <button type="button" onClick={() => handleDelete(r)} className="text-red-600 hover:text-red-800" title="Delete expense">
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+    ) }
   ];
 
   return (
@@ -79,7 +144,7 @@ const ExpenseList = () => {
           <p className="text-xs text-gray-500 mt-0.5">Track daily operational costs, rent, electricity, and salaries</p>
         </div>
         <button
-          onClick={() => setShowModal(true)}
+          onClick={openCreateModal}
           className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
         >
           <PlusCircle className="w-3.5 h-3.5" /> Record Expense
@@ -123,8 +188,8 @@ const ExpenseList = () => {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
-              <h2 className="text-sm font-bold text-gray-900">Record Operational Expense</h2>
-              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+              <h2 className="text-sm font-bold text-gray-900">{editingExpense ? 'Edit Expense' : 'Record Operational Expense'}</h2>
+              <button type="button" onClick={() => { setShowModal(false); resetForm(); }}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-3.5 text-xs">
               <div>
@@ -193,7 +258,7 @@ const ExpenseList = () => {
               <div className="pt-3 border-t border-gray-100 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => { setShowModal(false); resetForm(); }}
                   className="px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
                 >
                   Cancel
@@ -203,7 +268,7 @@ const ExpenseList = () => {
                   disabled={submitting}
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold disabled:opacity-50"
                 >
-                  {submitting ? 'Saving...' : 'Save Expense ✓'}
+                  {submitting ? 'Saving...' : editingExpense ? 'Update Expense ✓' : 'Save Expense ✓'}
                 </button>
               </div>
             </form>

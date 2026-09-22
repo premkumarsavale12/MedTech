@@ -184,3 +184,115 @@ export const processSale = async ({ businessId, userId, cartData, business }) =>
     throw error;
   }
 };
+
+export const updateSale = async ({ saleId, businessId, userId, cartData }) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const sale = await Sale.findOne({ _id: saleId, businessId }).session(session);
+    if (!sale) throw new ApiError(404, 'Sale not found');
+    if (sale.status !== 'active') throw new ApiError(400, 'Only active invoices can be edited');
+
+    for (const oldItem of sale.items) {
+      const product = await Product.findById(oldItem.productId).session(session);
+      if (!product) continue;
+      const previousStock = product.currentStock;
+      product.currentStock += oldItem.quantity;
+      await product.save({ session });
+      await StockMovement.create([{
+        businessId, productId: oldItem.productId, type: 'RETURN', quantity: oldItem.quantity,
+        previousStock, newStock: product.currentStock, reference: sale.invoiceNumber,
+        notes: `Restored stock while editing invoice ${sale.invoiceNumber}`, performedBy: userId
+      }], { session });
+    }
+
+    const {
+      customerId, customerName, customerMobile, doctorName, customerGstin,
+      items, invoiceDiscount = 0, invoiceDiscountPercent = 0, roundOff = 0,
+      payments = [], notes = '', isIGST = false
+    } = cartData;
+    if (!Array.isArray(items) || items.length === 0) throw new ApiError(400, 'At least one item is required');
+
+    let subTotal = 0;
+    let totalItemDiscount = 0;
+    let totalCgst = 0, totalSgst = 0, totalIgst = 0, totalCess = 0;
+    const saleItems = [];
+
+    for (const item of items) {
+      if (!Number.isFinite(item.quantity) || item.quantity < 1 || !Number.isFinite(item.rate) || item.rate < 0) {
+        throw new ApiError(400, 'Invalid item quantity or rate');
+      }
+      const product = await Product.findOne({ _id: item.productId, businessId }).session(session);
+      if (!product) throw new ApiError(404, `Product not found: ${item.productId}`);
+      if (product.currentStock < item.quantity) throw new ApiError(400, `Insufficient stock for "${product.name}". Available: ${product.currentStock}`);
+
+      const itemSubTotal = item.quantity * item.rate;
+      const discountAmt = itemSubTotal * ((item.discount || 0) / 100);
+      const taxableAmt = itemSubTotal - discountAmt;
+      const gstRate = item.gstRate || product.gstRate || 0;
+      const cessRate = item.cess || 0;
+      const cgst = isIGST ? 0 : (taxableAmt * (gstRate / 2)) / 100;
+      const sgst = isIGST ? 0 : (taxableAmt * (gstRate / 2)) / 100;
+      const igst = isIGST ? (taxableAmt * gstRate) / 100 : 0;
+      const cess = (taxableAmt * cessRate) / 100;
+      const totalTax = cgst + sgst + igst + cess;
+
+      subTotal += itemSubTotal;
+      totalItemDiscount += discountAmt;
+      totalCgst += cgst; totalSgst += sgst; totalIgst += igst; totalCess += cess;
+      saleItems.push({
+        productId: product._id, name: product.name, sku: product.sku,
+        hsnCode: item.hsnCode || product.hsnCode, quantity: item.quantity,
+        unit: item.unit || 'pcs', mrp: product.mrp, rate: item.rate,
+        discount: item.discount || 0, discountAmount: parseFloat(discountAmt.toFixed(2)),
+        taxableAmount: parseFloat(taxableAmt.toFixed(2)), gstRate,
+        cgst: parseFloat(cgst.toFixed(2)), sgst: parseFloat(sgst.toFixed(2)),
+        igst: parseFloat(igst.toFixed(2)), cess: parseFloat(cess.toFixed(2)),
+        totalTax: parseFloat(totalTax.toFixed(2)),
+        total: parseFloat((taxableAmt + totalTax).toFixed(2))
+      });
+    }
+
+    const taxableAmount = subTotal - totalItemDiscount - invoiceDiscount;
+    const totalTax = totalCgst + totalSgst + totalIgst + totalCess;
+    const grandTotal = parseFloat((taxableAmount + totalTax + roundOff).toFixed(2));
+    const amountPaid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+    const amountDue = parseFloat((grandTotal - amountPaid).toFixed(2));
+    const paymentStatus = amountDue > 0 ? (amountPaid === 0 ? 'credit' : 'partial') : 'paid';
+
+    Object.assign(sale, {
+      customerId: customerId || null, customerName: customerName || 'Walk-in Customer',
+      customerMobile: customerMobile || '', doctorName: doctorName || '', customerGstin: customerGstin || '',
+      items: saleItems, subTotal: parseFloat(subTotal.toFixed(2)),
+      totalDiscount: parseFloat((totalItemDiscount + invoiceDiscount).toFixed(2)),
+      invoiceDiscount: parseFloat(invoiceDiscount), invoiceDiscountPercent,
+      taxableAmount: parseFloat(taxableAmount.toFixed(2)), totalCgst: parseFloat(totalCgst.toFixed(2)),
+      totalSgst: parseFloat(totalSgst.toFixed(2)), totalIgst: parseFloat(totalIgst.toFixed(2)),
+      totalCess: parseFloat(totalCess.toFixed(2)), totalTax: parseFloat(totalTax.toFixed(2)),
+      roundOff, grandTotal, amountPaid: parseFloat(amountPaid.toFixed(2)), amountDue,
+      paymentStatus, payments, notes
+    });
+    await sale.save({ session });
+
+    for (const item of saleItems) {
+      const product = await Product.findById(item.productId).session(session);
+      const previousStock = product.currentStock;
+      product.currentStock -= item.quantity;
+      await product.save({ session });
+      await StockMovement.create([{
+        businessId, productId: item.productId, type: 'SALE', quantity: item.quantity,
+        previousStock, newStock: product.currentStock, reference: sale.invoiceNumber,
+        notes: `Updated sale via invoice ${sale.invoiceNumber}`, performedBy: userId
+      }], { session });
+    }
+
+    await session.commitTransaction();
+    session.endSession();
+    return sale;
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    throw error;
+  }
+};

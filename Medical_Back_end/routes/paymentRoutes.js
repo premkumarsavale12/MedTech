@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createPayment, getPayments } from '../controllers/paymentController.js';
+import { createPayment, getPayments, updatePayment, deletePayment } from '../controllers/paymentController.js';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
 
 const router = Router();
@@ -7,5 +7,7 @@ router.use(verifyJWT);
 
 router.post('/', createPayment);
 router.get('/', getPayments);
+router.put('/:id', updatePayment);
+router.delete('/:id', deletePayment);
 
 export default router;

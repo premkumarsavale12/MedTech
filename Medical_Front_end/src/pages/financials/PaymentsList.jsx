@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
-import { PlusCircle, ArrowDownLeft, ArrowUpRight, X } from 'lucide-react';
+import { PlusCircle, ArrowDownLeft, ArrowUpRight, X, Pencil, Trash2 } from 'lucide-react';
 
 const PaymentsList = () => {
+  const { user } = useAuth();
+  const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
   const [activeTab, setActiveTab] = useState('RECEIPT'); // 'RECEIPT' (Payment In) or 'PAYMENT' (Payment Out)
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -14,6 +17,7 @@ const PaymentsList = () => {
 
   // New Payment Modal
   const [showModal, setShowModal] = useState(false);
+  const [editingPayment, setEditingPayment] = useState(null);
   const [parties, setParties] = useState([]);
   const [selectedPartyId, setSelectedPartyId] = useState('');
   const [partyName, setPartyName] = useState('');
@@ -54,8 +58,49 @@ const PaymentsList = () => {
     }
   }, [showModal, activeTab]);
 
+  const resetForm = () => {
+    setEditingPayment(null);
+    setSelectedPartyId('');
+    setPartyName('');
+    setPartyMobile('');
+    setAmount('');
+    setReferenceNumber('');
+    setNotes('');
+  };
+
+  const openCreateModal = () => {
+    if (!isAdmin) {
+      toast.error('Only admin users can record payments and receipts');
+      return;
+    }
+    resetForm();
+    setShowModal(true);
+  };
+
+  const openEditModal = (payment) => {
+    if (!isAdmin) {
+      toast.error('Only admin users can edit payments and receipts');
+      return;
+    }
+
+    setEditingPayment(payment);
+    setSelectedPartyId(payment.partyId || '');
+    setPartyName(payment.partyName || '');
+    setPartyMobile('');
+    setAmount(payment.amount || '');
+    setPaymentMode(payment.paymentMode || 'cash');
+    setReferenceNumber(payment.referenceNumber || '');
+    setNotes(payment.notes || '');
+    setShowModal(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isAdmin) {
+      toast.error('Only admin users can record payments and receipts');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const payload = {
@@ -68,17 +113,35 @@ const PaymentsList = () => {
         referenceNumber,
         notes: notes || (activeTab === 'RECEIPT' ? `Receipt from ${partyName || 'customer'}` : '')
       };
-      const res = await api.post('/payments', payload);
-      toast.success(res.message || 'Payment recorded successfully');
+
+      const res = editingPayment
+        ? await api.put(`/payments/${editingPayment._id}`, payload)
+        : await api.post('/payments', payload);
+
+      toast.success(res.message || (editingPayment ? 'Payment updated successfully' : 'Payment recorded successfully'));
       setShowModal(false);
-      setSelectedPartyId('');
-      setPartyName('');
-      setPartyMobile('');
-      setAmount('');
-      setReferenceNumber('');
-      setNotes('');
+      resetForm();
       fetchPayments();
-    } catch { } finally { setSubmitting(false); }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to save payment record');
+    } finally { setSubmitting(false); }
+  };
+
+  const handleDelete = async (payment) => {
+    if (!isAdmin) {
+      toast.error('Only admin users can delete payments and receipts');
+      return;
+    }
+
+    if (!window.confirm(`Delete ${payment.paymentNumber}?`)) return;
+
+    try {
+      const res = await api.delete(`/payments/${payment._id}`);
+      toast.success(res.message || 'Payment deleted successfully');
+      fetchPayments();
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to delete payment record');
+    }
   };
 
   const columns = [
@@ -91,7 +154,20 @@ const PaymentsList = () => {
       <span className={`font-bold text-sm ${activeTab === 'RECEIPT' ? 'text-green-600' : 'text-rose-600'}`}>
         ₹{Number(r.amount || 0).toLocaleString('en-IN')}
       </span>
-    )}
+    )},
+    ...(isAdmin ? [{
+      header: 'Actions',
+      cell: r => (
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => openEditModal(r)} className="text-amber-600 hover:text-amber-800" title="Edit payment">
+            <Pencil className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => handleDelete(r)} className="text-red-600 hover:text-red-800" title="Delete payment">
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      )
+    }] : [])
   ];
 
   return (
@@ -102,10 +178,11 @@ const PaymentsList = () => {
           <p className="text-xs text-gray-500 mt-0.5">Manage customer payment receipts and outward supplier payments</p>
         </div>
         <button
-          onClick={() => setShowModal(true)}
+          onClick={openCreateModal}
+          disabled={!isAdmin}
           className={`flex items-center gap-1.5 px-3.5 py-2 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors ${
             activeTab === 'RECEIPT' ? 'bg-green-600 hover:bg-green-700' : 'bg-rose-600 hover:bg-rose-700'
-          }`}
+          } ${!isAdmin ? 'opacity-60 cursor-not-allowed' : ''}`}
         >
           {activeTab === 'RECEIPT' ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
           {activeTab === 'RECEIPT' ? 'Record Payment In (Receipt)' : 'Record Payment Out (Voucher)'}
@@ -148,9 +225,11 @@ const PaymentsList = () => {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
               <h2 className="text-sm font-bold text-gray-900">
-                {activeTab === 'RECEIPT' ? 'Record Customer Receipt (Payment In)' : 'Record Supplier Payment (Payment Out)'}
+                {editingPayment
+                  ? (activeTab === 'RECEIPT' ? 'Edit Customer Receipt' : 'Edit Supplier Payment')
+                  : (activeTab === 'RECEIPT' ? 'Record Customer Receipt (Payment In)' : 'Record Supplier Payment (Payment Out)')}
               </h2>
-              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+              <button type="button" onClick={() => { setShowModal(false); resetForm(); }}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-3.5 text-xs">
               {activeTab === 'RECEIPT' ? (
@@ -248,19 +327,19 @@ const PaymentsList = () => {
               <div className="pt-3 border-t border-gray-100 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => { setShowModal(false); resetForm(); }}
                   className="px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !isAdmin}
                   className={`px-4 py-2 text-white rounded-lg font-semibold disabled:opacity-50 ${
                     activeTab === 'RECEIPT' ? 'bg-green-600 hover:bg-green-700' : 'bg-rose-600 hover:bg-rose-700'
                   }`}
                 >
-                  {submitting ? 'Saving...' : 'Confirm Transaction ✓'}
+                  {submitting ? 'Saving...' : editingPayment ? 'Update Transaction ✓' : 'Confirm Transaction ✓'}
                 </button>
               </div>
             </form>

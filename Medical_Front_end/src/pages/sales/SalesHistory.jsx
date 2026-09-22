@@ -4,7 +4,8 @@ import api from '../../utils/axios';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
 import SearchFilter from '../../components/ui/SearchFilter';
-import { Eye, Plus } from 'lucide-react';
+import { Eye, Plus, Pencil, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const STATUS_COLORS = {
   paid: 'bg-green-100 text-green-700',
@@ -34,6 +35,16 @@ const SalesHistory = () => {
     return () => clearTimeout(timer);
   }, [search, statusFilter, page]);
 
+  const cancelSale = async (sale) => {
+    const reason = window.prompt('Enter cancellation reason:');
+    if (reason === null) return;
+    try {
+      const res = await api.put(`/sales/${sale._id}/cancel`, { cancelReason: reason });
+      toast.success(res.message);
+      setSales(current => current.map(item => item._id === sale._id ? res.data.sale : item));
+    } catch { }
+  };
+
   const columns = [
     { header: 'Invoice #', cell: r => <span className="font-mono font-semibold text-blue-600">{r.invoiceNumber}</span> },
     { header: 'Date', cell: r => new Date(r.invoiceDate).toLocaleDateString('en-IN') },
@@ -47,9 +58,19 @@ const SalesHistory = () => {
       </span>
     )},
     { header: 'Actions', cell: r => (
-      <Link to={`/sales/${r._id}`} className="text-blue-600 hover:text-blue-800">
-        <Eye className="w-4 h-4" />
-      </Link>
+      <div className="flex items-center gap-3">
+        <Link to={`/sales/${r._id}`} className="text-blue-600 hover:text-blue-800" title="View invoice">
+          <Eye className="w-4 h-4" />
+        </Link>
+        {r.status === 'active' && <>
+          <Link to={`/sales/${r._id}/edit`} className="text-amber-600 hover:text-amber-800" title="Edit invoice">
+            <Pencil className="w-4 h-4" />
+          </Link>
+          <button onClick={() => cancelSale(r)} className="text-red-500 hover:text-red-700" title="Cancel invoice">
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </>}
+      </div>
     )}
   ];
 

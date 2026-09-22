@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
-import { Printer, ArrowLeft, XCircle } from 'lucide-react';
+import { Printer, ArrowLeft, XCircle, Pencil } from 'lucide-react';
 
 const InvoiceView = ({ publicView = false }) => {
   const { id } = useParams();
@@ -51,6 +51,11 @@ const InvoiceView = ({ publicView = false }) => {
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to Sales
         </Link>
         <div className="flex space-x-3">
+          {!isCancelled && (
+            <Link to={`/sales/${id}/edit`} className="flex items-center px-3 py-2 border border-amber-300 text-amber-700 rounded-md hover:bg-amber-50 text-sm">
+              <Pencil className="w-4 h-4 mr-1" /> Edit Invoice
+            </Link>
+          )}
           {!isCancelled && (
             <button onClick={handleCancel} disabled={cancelling}
               className="flex items-center px-3 py-2 border border-red-300 text-red-600 rounded-md hover:bg-red-50 text-sm">
