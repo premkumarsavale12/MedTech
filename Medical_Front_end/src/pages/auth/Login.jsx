@@ -30,7 +30,7 @@ const Login = () => {
             <Input
               label="Email address"
               type="email"
-              {...register('email', { 
+              {...register('email', {
                 required: 'Email is required',
                 pattern: {
                   value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
@@ -65,13 +65,6 @@ const Login = () => {
               </button>
             </div>
           </form>
-          
-          <div className="mt-6 text-center text-sm text-gray-600">
-            Don't have an account?{' '}
-            <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">
-              Register here
-            </Link>
-          </div>
         </div>
       </div>
     </div>

@@ -41,18 +41,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const register = async (userData) => {
-    try {
-      const res = await axios.post('/auth/register', userData);
-      localStorage.setItem('token', res.data.token);
-      setUser(res.data.user);
-      toast.success(res.message);
-      return true;
-    } catch (error) {
-      return false;
-    }
-  };
-
   const logout = async () => {
     try {
       await axios.post('/auth/logout');
@@ -76,7 +64,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, changePassword }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, changePassword }}>
       {!loading && children}
     </AuthContext.Provider>
   );
