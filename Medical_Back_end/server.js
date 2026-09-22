@@ -5,7 +5,6 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
-    // Database code was preserved as per user request
     await ConnectDb();
     
     app.listen(PORT, () => {
