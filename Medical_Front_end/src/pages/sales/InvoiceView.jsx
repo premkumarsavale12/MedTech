@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { Printer, ArrowLeft, XCircle } from 'lucide-react';
 
-const InvoiceView = () => {
+const InvoiceView = ({ publicView = false }) => {
   const { id } = useParams();
   const navigate = useNavigate();
   const printRef = useRef();
@@ -16,13 +16,13 @@ const InvoiceView = () => {
   useEffect(() => {
     const fetchSale = async () => {
       try {
-        const res = await api.get(`/sales/${id}`);
+        const res = await api.get(`/sales/${publicView ? 'public/' : ''}${id}`);
         setSale(res.data.sale);
       } catch { navigate('/sales'); }
       finally { setLoading(false); }
     };
     fetchSale();
-  }, [id, navigate]);
+  }, [id, navigate, publicView]);
 
   const handlePrint = () => window.print();
 
@@ -41,12 +41,12 @@ const InvoiceView = () => {
   if (!sale) return null;
 
   const isCancelled = sale.status === 'cancelled';
-  const qrValue = sale.signedQRCode || `${window.location.origin}/sales/${sale._id}`;
+  const qrValue = `${window.location.origin}/public/sales/${sale._id}`;
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
       {/* Controls - hidden when printing */}
-      <div className="flex justify-between items-center print:hidden">
+      {!publicView && <div className="flex justify-between items-center print:hidden">
         <Link to="/sales" className="flex items-center text-gray-600 hover:text-gray-800">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to Sales
         </Link>
@@ -62,7 +62,7 @@ const InvoiceView = () => {
             <Printer className="w-4 h-4 mr-2" /> Print
           </button>
         </div>
-      </div>
+      </div>}
 
       {/* Invoice Body */}
       <div ref={printRef} className={`bg-white rounded-lg shadow-sm border p-8 ${isCancelled ? 'opacity-60' : ''}`}>
