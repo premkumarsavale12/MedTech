@@ -6,6 +6,12 @@ import {
   salesByProductReport,
   salesByCustomerReport,
   profitReport,
+  purchaseSummaryReport,
+  purchasesBySupplierReport,
+  purchasesByProductReport,
+  purchaseReturnsReport,
+  expenseSummaryReport,
+  expensesByCategoryReport,
   stockSummaryReport,
   stockValuationReport,
   lowStockReport,
@@ -27,6 +33,16 @@ router.get('/sales/monthly', monthlySalesReport);
 router.get('/sales/by-product', salesByProductReport);
 router.get('/sales/by-customer', salesByCustomerReport);
 router.get('/sales/profit', profitReport);
+
+// Purchase Reports
+router.get('/purchases/summary', purchaseSummaryReport);
+router.get('/purchases/by-supplier', purchasesBySupplierReport);
+router.get('/purchases/by-product', purchasesByProductReport);
+router.get('/purchases/returns', purchaseReturnsReport);
+
+// Expense Reports
+router.get('/expenses/summary', expenseSummaryReport);
+router.get('/expenses/by-category', expensesByCategoryReport);
 
 // Inventory Reports
 router.get('/inventory/stock-summary', stockSummaryReport);

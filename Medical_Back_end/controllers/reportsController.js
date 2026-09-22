@@ -1,4 +1,7 @@
 import Sale from '../models/Sale.js';
+import Purchase from '../models/Purchase.js';
+import PurchaseReturn from '../models/PurchaseReturn.js';
+import Expense from '../models/Expense.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
 import { ApiResponse } from '../utils/apiResponse.js';
@@ -248,6 +251,237 @@ export const profitReport = async (req, res, next) => {
     ]);
 
     res.status(200).json(new ApiResponse(200, { data }, 'Profit report'));
+  } catch (error) { next(error); }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PURCHASE REPORTS
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ── Purchase Summary ────────────────────────────────────────────────────────
+export const purchaseSummaryReport = async (req, res, next) => {
+  try {
+    const businessId = new mongoose.Types.ObjectId(req.user.businessId);
+    const { from, to } = req.query;
+    const { start, end } = getDateRange(from, to);
+
+    const data = await Purchase.aggregate([
+      { $match: { businessId, status: 'active', purchaseDate: { $gte: start, $lte: end } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$purchaseDate' } },
+          totalPurchases: { $sum: 1 },
+          totalAmount: { $sum: '$grandTotal' },
+          totalTax: { $sum: '$totalTax' },
+          totalDiscount: { $sum: '$totalDiscount' },
+          amountPaid: { $sum: '$amountPaid' },
+          amountDue: { $sum: '$amountDue' }
+        }
+      },
+      { $sort: { _id: 1 } },
+      {
+        $project: {
+          date: '$_id',
+          totalPurchases: 1,
+          totalAmount: { $round: ['$totalAmount', 2] },
+          totalTax: { $round: ['$totalTax', 2] },
+          totalDiscount: { $round: ['$totalDiscount', 2] },
+          amountPaid: { $round: ['$amountPaid', 2] },
+          amountDue: { $round: ['$amountDue', 2] },
+          _id: 0
+        }
+      }
+    ]);
+
+    res.status(200).json(new ApiResponse(200, { data }, 'Purchase summary report'));
+  } catch (error) { next(error); }
+};
+
+// ── Purchases by Supplier ───────────────────────────────────────────────────
+export const purchasesBySupplierReport = async (req, res, next) => {
+  try {
+    const businessId = new mongoose.Types.ObjectId(req.user.businessId);
+    const { from, to, search } = req.query;
+    const { start, end } = getDateRange(from, to);
+
+    const data = await Purchase.aggregate([
+      { $match: { businessId, status: 'active', purchaseDate: { $gte: start, $lte: end } } },
+      {
+        $group: {
+          _id: '$supplierId',
+          supplierName: { $first: '$supplierName' },
+          totalPurchases: { $sum: 1 },
+          totalAmount: { $sum: '$grandTotal' },
+          totalTax: { $sum: '$totalTax' },
+          amountPaid: { $sum: '$amountPaid' },
+          amountDue: { $sum: '$amountDue' }
+        }
+      },
+      ...(search ? [{ $match: { supplierName: { $regex: search, $options: 'i' } } }] : []),
+      { $sort: { totalAmount: -1 } },
+      {
+        $project: {
+          supplierId: '$_id',
+          supplierName: 1,
+          totalPurchases: 1,
+          totalAmount: { $round: ['$totalAmount', 2] },
+          totalTax: { $round: ['$totalTax', 2] },
+          amountPaid: { $round: ['$amountPaid', 2] },
+          amountDue: { $round: ['$amountDue', 2] },
+          _id: 0
+        }
+      }
+    ]);
+
+    res.status(200).json(new ApiResponse(200, { data }, 'Purchases by supplier report'));
+  } catch (error) { next(error); }
+};
+
+// ── Purchases by Product ────────────────────────────────────────────────────
+export const purchasesByProductReport = async (req, res, next) => {
+  try {
+    const businessId = new mongoose.Types.ObjectId(req.user.businessId);
+    const { from, to, search } = req.query;
+    const { start, end } = getDateRange(from, to);
+
+    const data = await Purchase.aggregate([
+      { $match: { businessId, status: 'active', purchaseDate: { $gte: start, $lte: end } } },
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: '$items.productId',
+          productName: { $first: '$items.name' },
+          sku: { $first: '$items.sku' },
+          totalQtyPurchased: { $sum: '$items.quantity' },
+          totalAmount: { $sum: '$items.total' },
+          totalTax: { $sum: '$items.totalTax' },
+          totalDiscount: { $sum: '$items.discountAmount' },
+          avgPurchasePrice: { $avg: '$items.purchasePrice' }
+        }
+      },
+      ...(search ? [{ $match: { $or: [{ productName: { $regex: search, $options: 'i' } }, { sku: { $regex: search, $options: 'i' } }] } }] : []),
+      { $sort: { totalAmount: -1 } },
+      {
+        $project: {
+          productId: '$_id',
+          productName: 1,
+          sku: 1,
+          totalQtyPurchased: 1,
+          totalAmount: { $round: ['$totalAmount', 2] },
+          totalTax: { $round: ['$totalTax', 2] },
+          totalDiscount: { $round: ['$totalDiscount', 2] },
+          avgPurchasePrice: { $round: ['$avgPurchasePrice', 2] },
+          _id: 0
+        }
+      }
+    ]);
+
+    res.status(200).json(new ApiResponse(200, { data }, 'Purchases by product report'));
+  } catch (error) { next(error); }
+};
+
+// ── Purchase Returns ─────────────────────────────────────────────────────────
+export const purchaseReturnsReport = async (req, res, next) => {
+  try {
+    const businessId = new mongoose.Types.ObjectId(req.user.businessId);
+    const { from, to, search } = req.query;
+    const { start, end } = getDateRange(from, to);
+
+    const data = await PurchaseReturn.aggregate([
+      { $match: { businessId, returnDate: { $gte: start, $lte: end } } },
+      ...(search ? [{ $match: { $or: [{ supplierName: { $regex: search, $options: 'i' } }, { returnNumber: { $regex: search, $options: 'i' } }] } }] : []),
+      {
+        $project: {
+          returnNumber: 1,
+          returnDate: { $dateToString: { format: '%Y-%m-%d', date: '$returnDate' } },
+          supplierName: 1,
+          grandTotal: { $round: ['$grandTotal', 2] },
+          reason: { $ifNull: ['$reason', '-'] },
+          _id: 0
+        }
+      },
+      { $sort: { returnDate: -1 } }
+    ]);
+
+    res.status(200).json(new ApiResponse(200, { data }, 'Purchase returns report'));
+  } catch (error) { next(error); }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EXPENSE REPORTS
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ── Expense Summary ─────────────────────────────────────────────────────────
+export const expenseSummaryReport = async (req, res, next) => {
+  try {
+    const businessId = new mongoose.Types.ObjectId(req.user.businessId);
+    const { from, to, search } = req.query;
+    const { start, end } = getDateRange(from, to);
+    const match = { businessId, date: { $gte: start, $lte: end } };
+    if (search) {
+      match.$or = [
+        { expenseNumber: { $regex: search, $options: 'i' } },
+        { categoryName: { $regex: search, $options: 'i' } },
+        { paymentMode: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const data = await Expense.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+          totalExpenses: { $sum: 1 },
+          totalAmount: { $sum: '$amount' }
+        }
+      },
+      { $sort: { _id: 1 } },
+      {
+        $project: {
+          date: '$_id',
+          totalExpenses: 1,
+          totalAmount: { $round: ['$totalAmount', 2] },
+          _id: 0
+        }
+      }
+    ]);
+
+    res.status(200).json(new ApiResponse(200, { data }, 'Expense summary report'));
+  } catch (error) { next(error); }
+};
+
+// ── Expenses by Category ────────────────────────────────────────────────────
+export const expensesByCategoryReport = async (req, res, next) => {
+  try {
+    const businessId = new mongoose.Types.ObjectId(req.user.businessId);
+    const { from, to, search } = req.query;
+    const { start, end } = getDateRange(from, to);
+    const match = { businessId, date: { $gte: start, $lte: end } };
+    if (search) match.categoryName = { $regex: search, $options: 'i' };
+
+    const data = await Expense.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: '$categoryId',
+          categoryName: { $first: '$categoryName' },
+          totalExpenses: { $sum: 1 },
+          totalAmount: { $sum: '$amount' }
+        }
+      },
+      { $sort: { totalAmount: -1 } },
+      {
+        $project: {
+          categoryId: '$_id',
+          categoryName: 1,
+          totalExpenses: 1,
+          totalAmount: { $round: ['$totalAmount', 2] },
+          _id: 0
+        }
+      }
+    ]);
+
+    res.status(200).json(new ApiResponse(200, { data }, 'Expenses by category report'));
   } catch (error) { next(error); }
 };
 
