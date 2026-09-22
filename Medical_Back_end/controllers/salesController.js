@@ -1,4 +1,4 @@
-import { processSale } from '../services/salesService.js';
+import { processSale, updateSale as updateSaleService } from '../services/salesService.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
@@ -32,6 +32,23 @@ export const createSale = async (req, res, next) => {
     await populatedSale.save();
 
     res.status(201).json(new ApiResponse(201, { sale: populatedSale }, `Invoice ${sale.invoiceNumber} created successfully`));
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Update an active sale and reconcile its stock transactionally.
+export const updateSale = async (req, res, next) => {
+  try {
+    const sale = await updateSaleService({
+      saleId: req.params.id,
+      businessId: req.user.businessId,
+      userId: req.user._id,
+      cartData: req.body
+    });
+
+    const populatedSale = await Sale.findById(sale._id).populate('createdBy', 'name');
+    res.status(200).json(new ApiResponse(200, { sale: populatedSale }, `Invoice ${sale.invoiceNumber} updated successfully`));
   } catch (error) {
     next(error);
   }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import { Search, X, Plus, Minus, Trash2, ShoppingCart, User, Tag, Printer, Phone } from 'lucide-react';
@@ -72,8 +72,8 @@ const CartItem = ({ item, onQtyChange, onRateChange, onDiscountChange, onRemove 
 );
 
 // ─── Payment Modal ──────────────────────────────────────────────────────────
-const PaymentModal = ({ total, onConfirm, onClose }) => {
-  const [payments, setPayments] = useState([{ mode: 'cash', amount: total, reference: '' }]);
+const PaymentModal = ({ total, initialPayments, onConfirm, onClose }) => {
+  const [payments, setPayments] = useState(initialPayments?.length ? initialPayments : [{ mode: 'cash', amount: total, reference: '' }]);
   const amountPaid = payments.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
   const balance = amountPaid - total;
 
@@ -146,6 +146,8 @@ const PaymentModal = ({ total, onConfirm, onClose }) => {
 
 const POS = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
+  const isEditMode = Boolean(id);
   const searchRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -159,9 +161,51 @@ const POS = () => {
   const [notes, setNotes] = useState('');
   const [showPayModal, setShowPayModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [loadingSale, setLoadingSale] = useState(isEditMode);
+  const [existingPayments, setExistingPayments] = useState([]);
 
   // Auto focus search
   useEffect(() => { searchRef.current?.focus(); }, []);
+
+  useEffect(() => {
+    if (!id) return;
+    const loadSale = async () => {
+      try {
+        const res = await api.get(`/sales/${id}`);
+        const sale = res.data.sale;
+        if (sale.status !== 'active') {
+          toast.error('Only active invoices can be edited');
+          navigate(`/sales/${id}`);
+          return;
+        }
+        setCart(sale.items.map(item => ({
+          productId: item.productId,
+          name: item.name,
+          sku: item.sku,
+          rate: item.rate,
+          mrp: item.mrp,
+          gstRate: item.gstRate || 0,
+          quantity: item.quantity,
+          discount: item.discount || 0,
+          hsnCode: item.hsnCode || '',
+          total: item.total
+        })));
+        setCustomerName(sale.customerName === 'Walk-in Customer' ? '' : sale.customerName || '');
+        setCustomerMobile(sale.customerMobile || '');
+        setDoctorName(sale.doctorName || '');
+        setInvoiceDiscount(sale.invoiceDiscount || 0);
+        setRoundOff(sale.roundOff || 0);
+        setNotes(sale.notes || '');
+        setExistingPayments(sale.payments || []);
+        setIsIGST((sale.totalIgst || 0) > 0);
+      } catch {
+        navigate('/sales');
+      } finally {
+        setLoadingSale(false);
+      }
+    };
+    loadSale();
+  }, [id, navigate]);
 
   // Product search
   useEffect(() => {
@@ -285,7 +329,9 @@ const POS = () => {
         isIGST
       };
 
-      const res = await api.post('/sales', payload);
+      const res = isEditMode
+        ? await api.put(`/sales/${id}`, payload)
+        : await api.post('/sales', payload);
       toast.success(res.message);
       setShowPayModal(false);
       navigate(`/sales/${res.data.sale._id}`);
@@ -300,6 +346,7 @@ const POS = () => {
 
   return (
     <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-gray-100">
+      {loadingSale && <div className="fixed inset-0 z-40 flex items-center justify-center bg-white/70 text-gray-500">Loading invoice...</div>}
 
       {/* Left: Cart */}
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -523,7 +570,7 @@ const POS = () => {
             disabled={cart.length === 0 || submitting}
             className="w-full py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 disabled:opacity-50 text-lg"
           >
-            💰 Collect Payment
+            {isEditMode ? 'Update Invoice' : '💰 Collect Payment'}
           </button>
           <div className="flex space-x-2">
             <button onClick={() => setCart([])} className="flex-1 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm">
@@ -540,6 +587,7 @@ const POS = () => {
       {showPayModal && (
         <PaymentModal
           total={grandTotal}
+          initialPayments={existingPayments}
           onConfirm={handleCompleteSale}
           onClose={() => setShowPayModal(false)}
         />

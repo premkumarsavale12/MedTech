@@ -100,6 +100,7 @@ function AppRoutes() {
           {/* Sales & Billing */}
           <Route path="/sales/new" element={<POS />} />
           <Route path="/sales" element={<SalesHistory />} />
+          <Route path="/sales/:id/edit" element={<POS />} />
           <Route path="/sales/:id" element={<InvoiceView />} />
           <Route path="/sales/returns" element={<SalesReturnList />} />
           <Route path="/documents" element={<QuotationList />} />

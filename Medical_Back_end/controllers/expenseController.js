@@ -67,6 +67,54 @@ export const getExpenses = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+export const updateExpense = async (req, res, next) => {
+  try {
+    const businessId = req.user.businessId;
+    const { id } = req.params;
+    const { categoryId, categoryName, amount, paymentMode, referenceNumber, notes, date } = req.body;
+
+    const updateData = {};
+
+    if (categoryId) updateData.categoryId = categoryId;
+    if (categoryName) updateData.categoryName = categoryName;
+    if (amount !== undefined && amount !== '') updateData.amount = Number(amount);
+    if (paymentMode) updateData.paymentMode = paymentMode;
+    if (referenceNumber !== undefined) updateData.referenceNumber = referenceNumber;
+    if (notes !== undefined) updateData.notes = notes;
+    if (date) updateData.date = new Date(date);
+
+    if (Object.keys(updateData).length === 0) {
+      throw new ApiError(400, 'At least one field is required to update an expense');
+    }
+
+    const expense = await Expense.findOneAndUpdate(
+      { _id: id, businessId },
+      updateData,
+      { new: true }
+    );
+
+    if (!expense) {
+      throw new ApiError(404, 'Expense not found');
+    }
+
+    res.status(200).json(new ApiResponse(200, { expense }, 'Expense updated successfully'));
+  } catch (error) { next(error); }
+};
+
+export const deleteExpense = async (req, res, next) => {
+  try {
+    const businessId = req.user.businessId;
+    const { id } = req.params;
+
+    const expense = await Expense.findOneAndDelete({ _id: id, businessId });
+    if (!expense) {
+      throw new ApiError(404, 'Expense not found');
+    }
+
+    res.status(200).json(new ApiResponse(200, {}, 'Expense deleted successfully'));
+  } catch (error) { next(error); }
+};
+
 export const getCategories = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;

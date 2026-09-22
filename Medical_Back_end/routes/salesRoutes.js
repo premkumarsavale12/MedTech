@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  createSale, getSales, getSaleById, getPublicSaleById, cancelSale,
+  createSale, updateSale, getSales, getSaleById, getPublicSaleById, cancelSale,
   holdInvoice, getHeldInvoices, searchProductsForPOS,
   createSalesReturn, getSalesReturns
 } from '../controllers/salesController.js';
@@ -16,6 +16,7 @@ router.post('/hold', holdInvoice);
 router.post('/returns', createSalesReturn);
 router.get('/returns', getSalesReturns);
 router.post('/', createSale);
+router.put('/:id', updateSale);
 router.get('/', getSales);
 router.get('/:id', getSaleById);
 router.put('/:id/cancel', cancelSale);

@@ -5,6 +5,10 @@ import { ApiError } from '../utils/apiError.js';
 
 export const createSupplier = async (req, res, next) => {
   try {
+    if (!['admin', 'superAdmin'].includes(req.user.role)) {
+      throw new ApiError(403, 'Only admin users can create suppliers and vendors');
+    }
+
     const businessId = req.user.businessId;
 
     if (!businessId) {
@@ -74,6 +78,10 @@ export const getSupplierById = async (req, res, next) => {
 
 export const updateSupplier = async (req, res, next) => {
   try {
+    if (!['admin', 'superAdmin'].includes(req.user.role)) {
+      throw new ApiError(403, 'Only admin users can update suppliers and vendors');
+    }
+
     const { id } = req.params;
     const businessId = req.user.businessId;
     const { outstandingBalance, ...updateData } = req.body;
@@ -91,9 +99,14 @@ export const updateSupplier = async (req, res, next) => {
 
 export const deleteSupplier = async (req, res, next) => {
   try {
+    if (!['admin', 'superAdmin'].includes(req.user.role)) {
+      throw new ApiError(403, 'Only admin users can delete suppliers and vendors');
+    }
+
     const { id } = req.params;
     const businessId = req.user.businessId;
-    await Supplier.findOneAndDelete({ _id: id, businessId });
+    const supplier = await Supplier.findOneAndDelete({ _id: id, businessId });
+    if (!supplier) throw new ApiError(404, 'Supplier not found');
     res.status(200).json(new ApiResponse(200, {}, 'Supplier deleted'));
   } catch (error) { next(error); }
 };
