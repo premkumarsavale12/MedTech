@@ -13,6 +13,10 @@ export const getStaffMembers = async (req, res, next) => {
 
 export const createStaffMember = async (req, res, next) => {
   try {
+    if (!['admin', 'superAdmin'].includes(req.user.role)) {
+      throw new ApiError(403, 'Only admin users can create new staff accounts');
+    }
+
     const businessId = req.user.businessId;
     const { name, email, mobile, password, role } = req.body;
 

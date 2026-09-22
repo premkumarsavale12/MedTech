@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import { UserPlus, X } from 'lucide-react';
 
 const StaffList = () => {
+  const { user } = useAuth();
+  const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -28,6 +31,10 @@ const StaffList = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isAdmin) {
+      toast.error('Only admin users can create new staff accounts');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await api.post('/staff', formData);
@@ -35,7 +42,9 @@ const StaffList = () => {
       setShowModal(false);
       setFormData({ name: '', email: '', mobile: '', password: '', role: 'staff' });
       fetchStaff();
-    } catch { } finally { setSubmitting(false); }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to create staff account');
+    } finally { setSubmitting(false); }
   };
 
   const toggleStatus = async (user) => {
@@ -101,8 +110,15 @@ const StaffList = () => {
           <p className="text-xs text-gray-500 mt-0.5">Control staff logins, assign permissions, and track active users</p>
         </div>
         <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
+          onClick={() => {
+            if (!isAdmin) {
+              toast.error('Only admin users can create new staff accounts');
+              return;
+            }
+            setShowModal(true);
+          }}
+          disabled={!isAdmin}
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm transition-colors ${isAdmin ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-blue-300 text-white cursor-not-allowed opacity-70'}`}
         >
           <UserPlus className="w-3.5 h-3.5" /> Add Team Member
         </button>
@@ -194,7 +210,7 @@ const StaffList = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !isAdmin}
                   className="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50"
                 >
                   {submitting ? 'Creating...' : 'Create Account ✓'}
