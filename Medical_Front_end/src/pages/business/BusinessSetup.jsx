@@ -75,7 +75,7 @@ const BusinessSetup = () => {
   const onSubmit = async (data) => {
     try {
       const formData = new FormData();
-      
+
       // Append all text fields
       Object.keys(data).forEach(key => {
         if (key !== 'logo' && key !== 'signature' && data[key] !== null && data[key] !== undefined) {
@@ -96,13 +96,11 @@ const BusinessSetup = () => {
       });
 
       toast.success(res.message);
-      
-      // Completely clear all form fields after successful submission
+
       reset(emptyBusinessValues);
       setExistingLogo(null);
       setExistingSignature(null);
     } catch (error) {
-      // Handled by axios interceptor
     }
   };
 
@@ -122,10 +120,9 @@ const BusinessSetup = () => {
   return (
     <div className="max-w-4xl mx-auto pb-10">
       <h1 className="text-2xl font-bold text-gray-800 mb-6">Business Configuration</h1>
-      
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-        
-        {/* General Information */}
+
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">General Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -134,10 +131,10 @@ const BusinessSetup = () => {
             <Input label="Owner Name" {...register('ownerName', { required: 'Required' })} error={errors.ownerName} />
             <Input label="Email Address" type="email" {...register('email', { required: 'Required' })} error={errors.email} />
             <Input label="Mobile Number" {...register('mobile', { required: 'Required' })} error={errors.mobile} />
-            
-            <Select 
-              label="Business Type" 
-              {...register('businessType', { required: 'Required' })} 
+
+            <Select
+              label="Business Type"
+              {...register('businessType', { required: 'Required' })}
               error={errors.businessType}
               options={[
                 { value: '', label: 'Select Type' },
@@ -178,17 +175,17 @@ const BusinessSetup = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input label="GSTIN" {...register('gstin')} placeholder="Optional" />
             <Input label="PAN" {...register('pan')} placeholder="Optional" />
-            
-            <Select 
-              label="Financial Year" 
+
+            <Select
+              label="Financial Year"
               {...register('financialYear')}
               options={[
                 { value: 'April-March', label: 'April-March' },
                 { value: 'Jan-Dec', label: 'Jan-Dec' }
               ]}
             />
-            <Select 
-              label="Currency" 
+            <Select
+              label="Currency"
               {...register('currency')}
               options={[
                 { value: 'INR', label: 'INR (₹)' },
@@ -204,11 +201,11 @@ const BusinessSetup = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input label="Invoice Prefix" {...register('invoicePrefix')} placeholder="e.g. INV-" />
             <Input label="Invoice Start Number" type="number" {...register('invoiceStartNumber')} />
-            
+
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">Terms and Conditions</label>
-              <textarea 
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" 
+              <textarea
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
                 rows="4"
                 {...register('termsAndConditions')}
               ></textarea>
@@ -216,7 +213,6 @@ const BusinessSetup = () => {
           </div>
         </div>
 
-        {/* Media */}
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Branding & Media</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -227,7 +223,7 @@ const BusinessSetup = () => {
               )}
               <input type="file" accept="image/*" {...register('logo')} className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Authorized Signature (Optional)</label>
               {existingSignature && (
@@ -258,5 +254,4 @@ const BusinessSetup = () => {
     </div>
   );
 };
-
 export default BusinessSetup;

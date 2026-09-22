@@ -63,11 +63,6 @@ const baseSections = [
   }
 ];
 
-/**
- * Sidebar — supports:
- * - Desktop: collapsible (icon-only ↔ full width) via toggle button
- * - Mobile: full drawer that slides in from left, with overlay backdrop
- */
 const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -97,7 +92,6 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
 
   return (
     <>
-      {/* ── Mobile backdrop ─────────────────────────────────── */}
       {isOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/60 lg:hidden"
@@ -105,7 +99,6 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
         />
       )}
 
-      {/* ── Sidebar panel ───────────────────────────────────── */}
       <aside
         className={[
           // Base styles
@@ -116,7 +109,6 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
           collapsed ? 'w-16' : 'w-64',
         ].join(' ')}
       >
-        {/* ── Logo / Brand ─────────────────────────────────── */}
         <div className="flex items-center h-16 px-3 border-b border-gray-800 shrink-0 overflow-hidden">
           {/* App icon — always visible */}
           <div
@@ -127,7 +119,6 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
             {brandName.charAt(0) || 'M'}
           </div>
 
-          {/* Brand text — hidden when collapsed */}
           {!collapsed && (
             <div className="ml-2 overflow-hidden">
               <h1 className="text-sm font-bold text-white tracking-wide whitespace-nowrap">{brandName}</h1>
@@ -144,7 +135,6 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
           </button>
         </div>
 
-        {/* ── Nav items ─────────────────────────────────────── */}
         <nav className="flex-1 py-3 space-y-4 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-800">
           {sections.map((section, idx) => (
             <div key={idx}>
@@ -187,7 +177,6 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
           ))}
         </nav>
 
-        {/* ── Desktop Collapse Toggle ───────────────────────── */}
         <div className="hidden lg:flex items-center justify-end px-3 py-3 border-t border-gray-800 shrink-0">
           <button
             onClick={onToggleCollapse}
