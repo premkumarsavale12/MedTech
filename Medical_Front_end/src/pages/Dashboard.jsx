@@ -263,11 +263,10 @@ const Dashboard = () => {
                       <td className="py-2.5 text-gray-700">{s.customerName}</td>
                       <td className="py-2.5 text-right font-bold text-gray-800">{formatINR(s.grandTotal)}</td>
                       <td className="py-2.5 text-right">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize ${
-                          s.paymentStatus === 'paid' ? 'bg-green-50 text-green-700' :
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize ${s.paymentStatus === 'paid' ? 'bg-green-50 text-green-700' :
                           s.paymentStatus === 'returned' ? 'bg-violet-50 text-violet-700' :
-                          'bg-amber-50 text-amber-700'
-                        }`}>
+                            'bg-amber-50 text-amber-700'
+                          }`}>
                           {s.paymentStatus}
                         </span>
                       </td>
@@ -305,10 +304,9 @@ const Dashboard = () => {
                     <tr key={m._id} className="hover:bg-gray-50">
                       <td className="py-2.5 font-medium text-gray-800">{m.productId?.name || 'Item'}</td>
                       <td className="py-2.5">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          m.type === 'SALE' ? 'bg-red-50 text-red-700' :
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${m.type === 'SALE' ? 'bg-red-50 text-red-700' :
                           m.type === 'PURCHASE' ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'
-                        }`}>
+                          }`}>
                           {m.type}
                         </span>
                       </td>

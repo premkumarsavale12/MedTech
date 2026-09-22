@@ -2,7 +2,7 @@ import Business from '../models/Business.js';
 import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
-import path from 'path';
+import { ensureTenantDatabase } from '../config/db.js';
 
 export const createOrUpdateBusiness = async (req, res, next) => {
   try {
@@ -10,7 +10,11 @@ export const createOrUpdateBusiness = async (req, res, next) => {
     let business = await Business.findOne({ ownerId: userId });
 
     const businessData = { ...req.body };
-    businessData.ownerId = userId; // ensure owner is correct
+    businessData.ownerId = userId;
+
+    if (!businessData.medicalName || !businessData.medicalName.trim()) {
+      throw new ApiError(400, 'Medical name is required');
+    }
 
     // Handle uploaded files
     if (req.files) {
@@ -22,8 +26,13 @@ export const createOrUpdateBusiness = async (req, res, next) => {
       }
     }
 
+    if (!business) {
+      businessData.databaseName = await ensureTenantDatabase(businessData.medicalName);
+    } else {
+      businessData.databaseName = business.databaseName || (await ensureTenantDatabase(businessData.medicalName));
+    }
+
     if (business) {
-      // Update existing business
       business = await Business.findByIdAndUpdate(business._id, businessData, {
         new: true,
         runValidators: true,
@@ -31,10 +40,7 @@ export const createOrUpdateBusiness = async (req, res, next) => {
 
       res.status(200).json(new ApiResponse(200, { business }, 'Business updated successfully'));
     } else {
-      // Create new business
       business = await Business.create(businessData);
-      
-      // Link business to user
       await User.findByIdAndUpdate(userId, { businessId: business._id });
 
       res.status(201).json(new ApiResponse(201, { business }, 'Business created successfully'));

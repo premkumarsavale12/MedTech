@@ -3,6 +3,53 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const getDefaultDatabaseName = () => {
+  const mongoUri = process.env.MONGO_URI || 'mongodb+srv://premsavale112:prem@cluster0.5vvteao.mongodb.net/medical?appName=Cluster0';
+
+  try {
+    const parsedUri = new URL(mongoUri);
+    const dbName = parsedUri.pathname.replace(/^\//, '').split('?')[0];
+    return dbName || 'medical';
+  } catch (error) {
+    return 'medical';
+  }
+};
+
+export const generateTenantDatabaseName = (medicalName) => {
+  const baseName = (medicalName || 'medical')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'medical';
+
+  const suffix = Date.now().toString().slice(-6);
+  return `${baseName}_${suffix}`;
+};
+
+export const ensureTenantDatabase = async (medicalName) => {
+  if (!medicalName || !medicalName.trim()) {
+    throw new Error('Medical name is required to create a tenant database');
+  }
+
+  const databaseName = generateTenantDatabaseName(medicalName);
+  const defaultDbName = getDefaultDatabaseName();
+  const currentDbName = mongoose.connection.name || defaultDbName;
+
+  const adminDb = mongoose.connection.db.admin();
+  const { databases } = await adminDb.listDatabases();
+
+  if (!databases.some((db) => db.name === databaseName)) {
+    mongoose.connection.useDb(databaseName);
+    await mongoose.connection.db.collection('tenant_init').insertOne({
+      initializedAt: new Date(),
+      type: 'tenant-bootstrap',
+    });
+  }
+
+  mongoose.connection.useDb(currentDbName);
+  return databaseName;
+};
+
 const ensureSupplierCodeIndex = async () => {
   try {
     const supplierCollection = mongoose.connection.db.collection('suppliers');
