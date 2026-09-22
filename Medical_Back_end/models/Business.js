@@ -9,6 +9,7 @@ const businessSchema = new mongoose.Schema(
     },
     businessName: { type: String, required: true, trim: true },
     medicalName: { type: String, trim: true, default: '' },
+    databaseName: { type: String, trim: true, default: '' },
     ownerName: { type: String, required: true, trim: true },
     mobile: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true },

@@ -85,8 +85,6 @@ export const login = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    // With JWT stored in client side (localStorage), logout is mostly handled client-side.
-    // However, if we were using cookies, we would clear them here.
     res.status(200).json(new ApiResponse(200, {}, 'Logged out successfully'));
   } catch (error) {
     next(error);
