@@ -18,7 +18,12 @@ const CartItem = ({ item, onQtyChange, onRateChange, onDiscountChange, onRemove 
           type="number"
           min="1"
           value={item.quantity}
-          onChange={e => onQtyChange(item.productId, parseInt(e.target.value) || 1)}
+          onChange={e => onQtyChange(
+            item.productId,
+            e.target.value === '' ? '' : Number(e.target.value)
+          )}
+          onBlur={() => item.quantity === '' && onQtyChange(item.productId, 1)}
+          onFocus={e => e.target.select()}
           className="w-14 text-center border border-gray-200 rounded text-sm py-0.5"
         />
         <button onClick={() => onQtyChange(item.productId, item.quantity + 1)} className="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 flex items-center justify-center"><Plus className="w-3 h-3" /></button>
@@ -130,7 +135,6 @@ const PaymentModal = ({ total, onConfirm, onClose }) => {
   );
 };
 
-// ─── Main POS Component ─────────────────────────────────────────────────────
 const POS = () => {
   const navigate = useNavigate();
   const searchRef = useRef(null);
@@ -203,12 +207,24 @@ const POS = () => {
   };
 
   const updateQty = (productId, qty) => {
-    if (qty < 1) return;
-    setCart(prev => prev.map(i => i.productId === productId
-      ? { ...i, quantity: qty, total: calcItemTotal(i.rate, qty, i.discount, i.gstRate) }
-      : i));
-  };
+    if (qty === '') {
+      setCart(prev => prev.map(i => i.productId === productId
+        ? { ...i, quantity: '', total: 0 }
+        : i));
+      return;
+    }
+    if (qty < 1 || isNaN(qty)) return;
 
+    setCart(prev => prev.map(i =>
+      i.productId === productId
+        ? {
+          ...i,
+          quantity: qty,
+          total: calcItemTotal(i.rate, qty, i.discount, i.gstRate)
+        }
+        : i
+    ));
+  };
   const updateRate = (productId, rate) => {
     setCart(prev => prev.map(i => i.productId === productId
       ? { ...i, rate, total: calcItemTotal(rate, i.quantity, i.discount, i.gstRate) }

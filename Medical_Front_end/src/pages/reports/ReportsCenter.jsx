@@ -117,5 +117,4 @@ const ReportsCenter = () => {
     </div>
   );
 };
-
 export default ReportsCenter;
