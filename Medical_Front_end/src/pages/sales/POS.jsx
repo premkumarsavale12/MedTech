@@ -13,7 +13,7 @@ const getMedicineName = (product) => (
   (product.sku ? `Medicine (${product.sku})` : 'Unnamed medicine')
 );
 
-// ─── Cart Item Row ──────────────────────────────────────────────────────────
+// ─── Cart Item Row ───────────────────────────────────────────────────────
 const CartItem = ({ item, onQtyChange, onRateChange, onDiscountChange, onRemove }) => (
   <tr className="border-b border-gray-100">
     <td className="py-2 px-3">

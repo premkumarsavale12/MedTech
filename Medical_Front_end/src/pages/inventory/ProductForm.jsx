@@ -11,6 +11,10 @@ const ProductForm = () => {
   const navigate = useNavigate();
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm();
   const [loading, setLoading] = useState(isEdit);
+  const [currentStock, setCurrentStock] = useState(null);
+  const [openingStock, setOpeningStock] = useState(0);
+  const [stockToAdd, setStockToAdd] = useState('');
+  const [updatingStock, setUpdatingStock] = useState(false);
 
   useEffect(() => {
     if (isEdit) {
@@ -18,6 +22,8 @@ const ProductForm = () => {
         try {
           const res = await axios.get(`/products/${id}`);
           reset(res.data.product);
+          setCurrentStock(Number(res.data.product.currentStock) || 0);
+          setOpeningStock(Number(res.data.product.openingStock) || 0);
         } catch (error) {
           navigate('/inventory/products');
         } finally {
@@ -41,6 +47,27 @@ const ProductForm = () => {
       navigate('/inventory/products');
     } catch (error) {
       // Handled by interceptor
+    }
+  };
+
+  const handleUpdateStock = async () => {
+    const quantity = Number(stockToAdd);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      toast.error('Enter a stock quantity greater than 0');
+      return;
+    }
+
+    try {
+      setUpdatingStock(true);
+      const res = await axios.put(`/products/${id}`, {
+        openingStock: openingStock + quantity
+      });
+      toast.success(res.message || 'Stock updated successfully');
+      navigate('/inventory/products');
+    } catch (error) {
+      // Handled by interceptor
+    } finally {
+      setUpdatingStock(false);
     }
   };
 
@@ -81,21 +108,44 @@ const ProductForm = () => {
             <Input 
               label="Opening Stock" 
               type="number" 
-              {...register('openingStock')} 
+              {...register('openingStock', {
+                onChange: e => setOpeningStock(Number(e.target.value) || 0)
+              })} 
             />
             <Input label="Minimum Stock Level" type="number" {...register('minimumStock')} />
             <Input label="Maximum Stock Level" type="number" {...register('maximumStock')} />
           </div>
         </div>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="px-6 py-2 bg-blue-600 text-white font-medium rounded-md shadow-sm hover:bg-blue-700 disabled:opacity-50"
-          >
-            {isSubmitting ? 'Saving...' : 'Save Product'}
-          </button>
+        <div className="flex flex-col sm:flex-row justify-end gap-3">
+          {isEdit && currentStock === 0 && (
+            <div className="flex items-center gap-2 mr-auto">
+              <Input
+                label="Add Stock"
+                type="number"
+                min="1"
+                value={stockToAdd}
+                onChange={e => setStockToAdd(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={handleUpdateStock}
+                disabled={updatingStock || isSubmitting}
+                className="mt-6 px-5 py-2 bg-emerald-600 text-white font-medium rounded-md shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {updatingStock ? 'Updating...' : 'Update Stock'}
+              </button>
+            </div>
+          )}
+          {(!isEdit || currentStock !== 0) && (
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-6 py-2 bg-blue-600 text-white font-medium rounded-md shadow-sm hover:bg-blue-700 disabled:opacity-50"
+            >
+              {isSubmitting ? 'Saving...' : 'Save Product'}
+            </button>
+          )}
         </div>
       </form>
     </div>
