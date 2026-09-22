@@ -83,6 +83,7 @@ function AppRoutes() {
       <Route path="/register" element={<AuthRoute><Register /></AuthRoute>} />
       <Route path="/forgot-password" element={<AuthRoute><ForgotPassword /></AuthRoute>} />
       <Route path="/reset-password/:resettoken" element={<AuthRoute><ResetPassword /></AuthRoute>} />
+      <Route path="/public/sales/:id" element={<InvoiceView publicView />} />
       <Route path="/unauthorized" element={<NotFound />} />
 
       {/* Protected Enterprise Routes */}

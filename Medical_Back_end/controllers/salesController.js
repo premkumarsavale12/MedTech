@@ -98,6 +98,20 @@ export const getSaleById = async (req, res, next) => {
   }
 };
 
+// Get a sale for the public invoice QR page
+export const getPublicSaleById = async (req, res, next) => {
+  try {
+    const sale = await Sale.findById(req.params.id)
+      .select('-businessId -createdBy')
+      .lean();
+
+    if (!sale) throw new ApiError(404, 'Sale not found');
+    res.status(200).json(new ApiResponse(200, { sale }, 'Sale retrieved'));
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Cancel sale + reverse stock
 export const cancelSale = async (req, res, next) => {
   const session = await mongoose.startSession();

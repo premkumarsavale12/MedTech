@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import {
-  createSale, getSales, getSaleById, cancelSale,
+  createSale, getSales, getSaleById, getPublicSaleById, cancelSale,
   holdInvoice, getHeldInvoices, searchProductsForPOS,
   createSalesReturn, getSalesReturns
 } from '../controllers/salesController.js';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
 
 const router = Router();
+router.get('/public/:id', getPublicSaleById);
 router.use(verifyJWT);
 
 router.get('/products/search', searchProductsForPOS);
