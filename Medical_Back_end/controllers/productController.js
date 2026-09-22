@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
 import { adjustStock } from '../services/inventoryService.js';
@@ -76,25 +77,58 @@ export const getProducts = async (req, res, next) => {
   }
 };
 
-// Update Product (excluding stock)
+// Update Product and reflect opening-stock changes in current stock.
 export const updateProduct = async (req, res, next) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
     const { id } = req.params;
     const businessId = req.user.businessId;
 
-    // Prevent direct current stock manipulation, but allow opening stock to be updated.
-    const { currentStock, ...updateData } = req.body;
-
-    const product = await Product.findOneAndUpdate(
-      { _id: id, businessId },
-      updateData,
-      { new: true, runValidators: true }
-    );
+    const { currentStock, openingStock, ...updateData } = req.body;
+    const product = await Product.findOne({ _id: id, businessId }).session(session);
 
     if (!product) throw new ApiError(404, 'Product not found');
 
+    const oldOpeningStock = Number(product.openingStock) || 0;
+    const hasOpeningStock = openingStock !== undefined && openingStock !== null && openingStock !== '';
+    const newOpeningStock = hasOpeningStock ? Number(openingStock) : oldOpeningStock;
+
+    if (!Number.isFinite(newOpeningStock) || newOpeningStock < 0) {
+      throw new ApiError(400, 'Opening stock must be a non-negative number');
+    }
+
+    Object.assign(product, updateData);
+    if (hasOpeningStock) product.openingStock = newOpeningStock;
+    await product.save({ session });
+
+    const stockChange = hasOpeningStock ? newOpeningStock - oldOpeningStock : 0;
+    if (stockChange > 0) {
+      const previousStock = product.currentStock || 0;
+      const newCurrentStock = previousStock + stockChange;
+
+      product.currentStock = newCurrentStock;
+      await product.save({ session });
+      await StockMovement.create([{
+        businessId,
+        productId: product._id,
+        type: 'OPENING',
+        quantity: Math.abs(stockChange),
+        previousStock,
+        newStock: newCurrentStock,
+        notes: 'Opening stock updated from product edit',
+        performedBy: req.user._id
+      }], { session });
+    }
+
+    await session.commitTransaction();
+    session.endSession();
+
     res.status(200).json(new ApiResponse(200, { product }, 'Product updated successfully'));
   } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
     next(error);
   }
 };
