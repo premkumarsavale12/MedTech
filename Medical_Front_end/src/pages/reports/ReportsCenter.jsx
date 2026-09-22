@@ -37,12 +37,11 @@ const categories = [
   },
   {
     title: 'Purchase Reports',
-    description: 'Purchase summary, by supplier and product (ready when Purchase module is built)',
+    description: 'Purchase summary, by supplier and product, with purchase return tracking',
     icon: BarChart2,
     color: 'red',
     path: '/reports/purchase',
-    reports: ['Purchase Summary', 'By Supplier', 'By Product', 'Purchase Returns'],
-    comingSoon: true
+    reports: ['Purchase Summary', 'By Supplier', 'By Product', 'Purchase Returns']
   },
   {
     title: 'Expense Reports',
@@ -50,8 +49,7 @@ const categories = [
     icon: FileText,
     color: 'gray',
     path: '/reports/expense',
-    reports: ['Expense Summary', 'By Category'],
-    comingSoon: true
+    reports: ['Expense Summary', 'By Category']
   }
 ];
 
@@ -60,8 +58,8 @@ const colorMap = {
   green: { bg: 'bg-green-50', icon: 'bg-green-100 text-green-600', border: 'border-green-100', btn: 'bg-green-600 hover:bg-green-700' },
   purple: { bg: 'bg-purple-50', icon: 'bg-purple-100 text-purple-600', border: 'border-purple-100', btn: 'bg-purple-600 hover:bg-purple-700' },
   orange: { bg: 'bg-orange-50', icon: 'bg-orange-100 text-orange-600', border: 'border-orange-100', btn: 'bg-orange-600 hover:bg-orange-700' },
-  red: { bg: 'bg-red-50', icon: 'bg-red-100 text-red-600', border: 'border-red-100', btn: 'bg-red-400 cursor-not-allowed' },
-  gray: { bg: 'bg-gray-50', icon: 'bg-gray-100 text-gray-600', border: 'border-gray-100', btn: 'bg-gray-400 cursor-not-allowed' }
+  red: { bg: 'bg-red-50', icon: 'bg-red-100 text-red-600', border: 'border-red-100', btn: 'bg-red-600 hover:bg-red-700' },
+  gray: { bg: 'bg-gray-50', icon: 'bg-gray-100 text-gray-600', border: 'border-gray-100', btn: 'bg-gray-600 hover:bg-gray-700' }
 };
 
 const ReportsCenter = () => {

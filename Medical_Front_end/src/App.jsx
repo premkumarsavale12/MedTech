@@ -51,6 +51,8 @@ import SalesReports from './pages/reports/SalesReports';
 import InventoryReports from './pages/reports/InventoryReports';
 import PaymentReports from './pages/reports/PaymentReports';
 import GSTReports from './pages/reports/GSTReports';
+import PurchaseReports from './pages/reports/PurchaseReports';
+import ExpenseReports from './pages/reports/ExpenseReports';
 
 // Helper to redirect authenticated users away from auth pages
 const AuthRoute = ({ children }) => {
@@ -130,6 +132,8 @@ function AppRoutes() {
           <Route path="/reports/inventory" element={<InventoryReports />} />
           <Route path="/reports/payments" element={<PaymentReports />} />
           <Route path="/reports/gst" element={<GSTReports />} />
+          <Route path="/reports/purchase" element={<PurchaseReports />} />
+          <Route path="/reports/expense" element={<ExpenseReports />} />
 
           {/* Catch-all route for unknown frontend paths */}
           <Route path="*" element={<AppFallback />} />
