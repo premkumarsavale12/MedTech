@@ -15,7 +15,7 @@ export const verifyJWT = async (req, res, next) => {
       throw new ApiError(401, 'Not authorized to access this route');
     }
 
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET || 'secret-key');
+    const decodedToken = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decodedToken.id).select('-password');
 
     if (!user) {

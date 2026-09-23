@@ -5,14 +5,14 @@ import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'secret-key', {
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: '30d',
   });
 };
 
 export const register = async (req, res, next) => {
   try {
-    const { name, email, mobile, password, role, businessId } = req.body;
+    const { name, email, mobile, password } = req.body;
 
     // Check for existing user
     const userExists = await User.findOne({ $or: [{ email }, { mobile }] });
@@ -30,8 +30,7 @@ export const register = async (req, res, next) => {
       email,
       mobile,
       password,
-      role: role || 'staff',
-      businessId: businessId || null
+      role: 'staff'
     });
 
     const token = generateToken(user._id);

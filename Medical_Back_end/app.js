@@ -23,6 +23,13 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('public/uploads'));
 
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Medical Shop API is running',
+  });
+});
+
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/business', businessRoutes);

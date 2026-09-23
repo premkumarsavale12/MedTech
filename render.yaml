@@ -1,9 +1,28 @@
 services:
   - type: web
+    name: med-soft-backend
+    runtime: node
+    rootDir: Medical_Back_end
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLIENT_URL
+        value: https://med-soft-front.onrender.com
+      - key: NODE_ENV
+        value: production
+
+  - type: web
     name: med-soft-front
     runtime: static
     buildCommand: cd Medical_Front_end && npm install && npm run build
     staticPublishPath: Medical_Front_end/dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://med-soft-backend.onrender.com
     routes:
       - type: rewrite
         source: /*
