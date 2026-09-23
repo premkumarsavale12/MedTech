@@ -45,7 +45,6 @@ const InvoiceView = ({ publicView = false }) => {
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      {/* Controls - hidden when printing */}
       {!publicView && <div className="flex justify-between items-center print:hidden">
         <Link to="/sales" className="flex items-center text-gray-600 hover:text-gray-800">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to Sales
@@ -185,5 +184,4 @@ const InvoiceView = ({ publicView = false }) => {
     </div>
   );
 };
-
 export default InvoiceView;

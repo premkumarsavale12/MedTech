@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
-import { Receipt, CheckCircle, Truck, QrCode, FileText, ArrowRight } from 'lucide-react';
+import { Receipt, CheckCircle, Truck } from 'lucide-react';
 
 const GSTCompliance = () => {
   const [sales, setSales] = useState([]);

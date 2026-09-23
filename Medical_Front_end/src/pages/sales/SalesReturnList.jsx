@@ -3,7 +3,7 @@ import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
-import { RotateCcw, Plus, X } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 
 const SalesReturnList = () => {
   const [returns, setReturns] = useState([]);

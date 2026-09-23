@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Plus, Trash2, Search, Truck } from 'lucide-react';
+import { ArrowLeft, Trash2, Search } from 'lucide-react';
 
 const PurchaseForm = () => {
   const navigate = useNavigate();
@@ -376,5 +376,4 @@ const PurchaseForm = () => {
     </div>
   );
 };
-
 export default PurchaseForm;

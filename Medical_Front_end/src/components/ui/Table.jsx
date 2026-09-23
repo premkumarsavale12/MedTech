@@ -40,5 +40,4 @@ const Table = ({ columns, data }) => {
     </div>
   );
 };
-
 export default Table;

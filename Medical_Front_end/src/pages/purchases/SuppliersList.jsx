@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../utils/axios';
 import { showSuccess, showError } from '../../utils/swal';
-import { Plus, Search, Phone, Mail, FileText, UserPlus, X, Pencil, Trash2 } from 'lucide-react';
+import { Search, Phone, Mail, FileText, UserPlus, X, Pencil, Trash2 } from 'lucide-react';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
 

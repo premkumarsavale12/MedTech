@@ -17,5 +17,4 @@ const SearchFilter = ({ placeholder = 'Search...', value, onChange }) => {
     </div>
   );
 };
-
 export default SearchFilter;

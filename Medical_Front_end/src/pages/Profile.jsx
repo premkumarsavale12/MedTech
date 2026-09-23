@@ -13,7 +13,7 @@ const Profile = () => {
       newPassword: data.newPassword
     });
     if (success) {
-      reset(); // clear form
+      reset(); 
     }
   };
 

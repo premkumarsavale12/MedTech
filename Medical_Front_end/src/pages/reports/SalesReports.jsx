@@ -168,5 +168,4 @@ const SalesReports = () => {
     </div>
   );
 };
-
 export default SalesReports;

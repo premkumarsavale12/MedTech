@@ -3,7 +3,7 @@ import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
-import { PlusCircle, DollarSign, X, Pencil, Trash2 } from 'lucide-react';
+import { PlusCircle, X, Pencil, Trash2 } from 'lucide-react';
 
 const ExpenseList = () => {
   const [expenses, setExpenses] = useState([]);
@@ -278,5 +278,4 @@ const ExpenseList = () => {
     </div>
   );
 };
-
 export default ExpenseList;
