@@ -159,7 +159,8 @@ export const forgotPassword = async (req, res, next) => {
     res.status(200).json(
       new ApiResponse(200, { resetToken }, 'Password reset token generated. Check your email (or use this token).')
     );
-  } catch (error) {
+  } 
+  catch (error) {
     next(error);
   }
 };

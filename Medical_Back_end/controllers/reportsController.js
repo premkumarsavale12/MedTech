@@ -8,7 +8,6 @@ import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import mongoose from 'mongoose';
 
-// ─── Utility: Parse date range from query ────────────────────────────────────
 const getDateRange = (from, to) => {
   const start = from ? new Date(from) : new Date(new Date().setDate(1)); // default: start of month
   start.setHours(0, 0, 0, 0);
@@ -17,11 +16,6 @@ const getDateRange = (from, to) => {
   return { start, end };
 };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// SALES REPORTS
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ── Daily Sales ──────────────────────────────────────────────────────────────
 export const dailySalesReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -66,7 +60,6 @@ export const dailySalesReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Monthly Sales ────────────────────────────────────────────────────────────
 export const monthlySalesReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
