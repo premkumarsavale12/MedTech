@@ -125,6 +125,28 @@ const ProductList = () => {
     }
   };
 
+  const exportProducts = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/api/products/export/csv`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!response.ok) throw new Error('Failed to export products');
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'products.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error('Error exporting products');
+    }
+  };
+
   const columns = [
     {
       header: 'Product', cell: (row) => (
@@ -193,14 +215,12 @@ const ProductList = () => {
             <Upload className="w-4 h-4 text-indigo-600" /> Import CSV / Excel
           </button>
 
-          <a
-            href={`${API_BASE_URL}/api/products/export/csv`}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            onClick={exportProducts}
             className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-semibold transition-colors"
           >
             <Download className="w-4 h-4 text-gray-500" /> Export CSV
-          </a>
+          </button>
 
           <Link
             to="/inventory/products/new"

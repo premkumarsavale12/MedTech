@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const getDefaultDatabaseName = () => {
-  const mongoUri = process.env.MONGO_URI || 'mongodb+srv://premsavale112:prem@cluster0.5vvteao.mongodb.net/medical?appName=Cluster0';
+  const mongoUri = process.env.MONGO_URI;
 
   try {
     const parsedUri = new URL(mongoUri);
@@ -76,9 +76,14 @@ const ensureSupplierCodeIndex = async () => {
 
 const ConnectDb = async () => {
   try {
-    const mongoUri =
-      process.env.MONGO_URI ||
-      'mongodb+srv://premsavale112:prem@cluster0.5vvteao.mongodb.net/medical?appName=Cluster0';
+    if (!process.env.MONGO_URI) {
+      throw new Error('MONGO_URI is not configured');
+    }
+    if (!process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET is not configured');
+    }
+
+    const mongoUri = process.env.MONGO_URI;
 
     await mongoose.connect(mongoUri, {
       serverSelectionTimeoutMS: 10000,
@@ -88,6 +93,7 @@ const ConnectDb = async () => {
     console.log('MongoDB Atlas connected successfully');
   } catch (error) {
     console.error('MongoDB Atlas connection failed:', error.message);
+    throw error;
   }
 };
 
