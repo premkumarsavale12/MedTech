@@ -14,11 +14,6 @@ const getNextSequence = async (businessId, sequenceName, prefix, session) => {
   return `${prefix}${seq.currentValue}`;
 };
 
-/**
- * Atomic Payment In / Out:
- * RECEIPT from Customer: reduces customer outstanding balance -> records ledger credit
- * PAYMENT to Supplier: reduces supplier outstanding balance -> records ledger debit
- */
 export const processPayment = async ({ businessId, userId, paymentData }) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -71,7 +66,7 @@ export const processPayment = async ({ businessId, userId, paymentData }) => {
         partyId: supplier._id,
         supplierId: supplier._id,
         type: 'PAYMENT',
-        debit: numAmount, // Debit to supplier reduces amount we owe them
+        debit: numAmount,
         credit: 0,
         balance: newBalance,
         referenceNumber: paymentNumber,
