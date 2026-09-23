@@ -17,9 +17,8 @@ const Select = forwardRef(({ label, options, error, className = '', ...props }, 
         ref={ref}
         aria-invalid={Boolean(error)}
         aria-describedby={errorId}
-        className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white ${
-          error ? 'border-red-500' : 'border-gray-300'
-        } ${className}`}
+        className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white ${error ? 'border-red-500' : 'border-gray-300'
+          } ${className}`}
         {...props}
       >
         {options.map((opt) => (

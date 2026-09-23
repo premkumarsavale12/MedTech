@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
+    <main className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
       <div className="max-w-md w-full rounded-2xl bg-white shadow-lg p-8 text-center border border-slate-200">
         <div className="text-6xl mb-4">404</div>
         <h1 className="text-2xl font-bold text-slate-800 mb-2">Page not found</h1>
@@ -16,6 +16,6 @@ export default function NotFound() {
           Go to Dashboard
         </Link>
       </div>
-    </div>
+    </main>
   );
 }
