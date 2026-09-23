@@ -64,7 +64,7 @@ const ProductList = () => {
         const res = await axios.delete(`/products/${id}`);
         toast.success(res.message);
         fetchProducts();
-      } catch (error) {}
+      } catch (error) { }
     }
   };
 
@@ -126,38 +126,46 @@ const ProductList = () => {
   };
 
   const columns = [
-    { header: 'Product', cell: (row) => (
-      <div>
-        <p className="font-medium text-gray-900">{row.name}</p>
-        <p className="text-xs text-gray-500">SKU: {row.sku} {row.barcode && `| ${row.barcode}`}</p>
-      </div>
-    )},
-    { header: 'Pricing', cell: (row) => (
-      <div>
-        <p className="text-sm">Buy: ₹{row.purchasePrice}</p>
-        <p className="text-sm">Sell: ₹{row.sellingPrice}</p>
-      </div>
-    )},
-    { header: 'Stock', cell: (row) => {
-      let colorClass = 'text-green-600 font-medium';
-      if (row.currentStock <= 0) colorClass = 'text-red-600 font-bold';
-      else if (row.currentStock <= row.minimumStock) colorClass = 'text-yellow-600 font-bold';
-      
-      return <span className={colorClass}>{row.currentStock}</span>;
-    }},
-    { header: 'Actions', cell: (row) => (
-      <div className="flex space-x-2">
-        <Link to={`/inventory/products/${row._id}`} className="text-blue-600 hover:text-blue-800 p-1">
-          <Edit className="w-4 h-4" />
-        </Link>
-        <Link to={`/inventory/movements/${row._id}`} className="text-purple-600 hover:text-purple-800 p-1" title="Stock History">
-          <Activity className="w-4 h-4" />
-        </Link>
-        <button onClick={() => handleDelete(row._id)} className="text-red-600 hover:text-red-800 p-1">
-          <Trash2 className="w-4 h-4" />
-        </button>
-      </div>
-    )}
+    {
+      header: 'Product', cell: (row) => (
+        <div>
+          <p className="font-medium text-gray-900">{row.name}</p>
+          <p className="text-xs text-gray-500">SKU: {row.sku} {row.barcode && `| ${row.barcode}`}</p>
+        </div>
+      )
+    },
+    {
+      header: 'Pricing', cell: (row) => (
+        <div>
+          <p className="text-sm">Buy: ₹{row.purchasePrice}</p>
+          <p className="text-sm">Sell: ₹{row.sellingPrice}</p>
+        </div>
+      )
+    },
+    {
+      header: 'Stock', cell: (row) => {
+        let colorClass = 'text-green-600 font-medium';
+        if (row.currentStock <= 0) colorClass = 'text-red-600 font-bold';
+        else if (row.currentStock <= row.minimumStock) colorClass = 'text-yellow-600 font-bold';
+
+        return <span className={colorClass}>{row.currentStock}</span>;
+      }
+    },
+    {
+      header: 'Actions', cell: (row) => (
+        <div className="flex space-x-2">
+          <Link to={`/inventory/products/${row._id}`} className="text-blue-600 hover:text-blue-800 p-1">
+            <Edit className="w-4 h-4" />
+          </Link>
+          <Link to={`/inventory/movements/${row._id}`} className="text-purple-600 hover:text-purple-800 p-1" title="Stock History">
+            <Activity className="w-4 h-4" />
+          </Link>
+          <button onClick={() => handleDelete(row._id)} className="text-red-600 hover:text-red-800 p-1">
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      )
+    }
   ];
 
   return (
@@ -208,8 +216,8 @@ const ProductList = () => {
           <SearchFilter value={search} onChange={setSearch} placeholder="Search by Name, SKU, Barcode..." />
         </div>
         <div className="w-full sm:w-1/4">
-          <select 
-            value={stockStatus} 
+          <select
+            value={stockStatus}
             onChange={(e) => setStockStatus(e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white text-xs"
           >

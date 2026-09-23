@@ -224,7 +224,7 @@ export const profitReport = async (req, res, next) => {
           as: 'product'
         }
       },
-      { $unwind: { path: '$product', preserveNullAndEmpty: true } },
+      { $unwind: { path: '$product', preserveNullAndEmptyArrays: true } },
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$invoiceDate' } },
@@ -529,7 +529,7 @@ export const stockValuationReport = async (req, res, next) => {
       {
         $lookup: { from: 'categories', localField: 'categoryId', foreignField: '_id', as: 'cat' }
       },
-      { $unwind: { path: '$cat', preserveNullAndEmpty: true } },
+      { $unwind: { path: '$cat', preserveNullAndEmptyArrays: true } },
       {
         $project: {
           name: 1,
