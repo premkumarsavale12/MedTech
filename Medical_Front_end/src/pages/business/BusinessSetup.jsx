@@ -169,7 +169,6 @@ const BusinessSetup = () => {
           </div>
         </div>
 
-        {/* Tax & Financial */}
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Tax & Financial Settings</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -27,5 +27,4 @@ const ConfirmDialog = ({ isOpen, onClose, onConfirm, title, message }) => {
     </Modal>
   );
 };
-
 export default ConfirmDialog;

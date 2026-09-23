@@ -79,5 +79,4 @@ const ReportToolbar = ({
     </div>
   );
 };
-
 export default ReportToolbar;

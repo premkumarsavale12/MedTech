@@ -17,5 +17,4 @@ const Loading = ({ fullScreen = false }) => {
 
   return <div className="p-4">{content}</div>;
 };
-
 export default Loading;

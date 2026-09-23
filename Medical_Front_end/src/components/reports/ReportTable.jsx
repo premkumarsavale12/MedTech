@@ -59,5 +59,4 @@ const ReportTable = ({ columns, data, totalsRow, emptyMessage = 'No data found f
     </div>
   );
 };
-
 export default ReportTable;

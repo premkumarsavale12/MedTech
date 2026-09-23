@@ -4,7 +4,7 @@ import api from '../../utils/axios';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
 import SearchFilter from '../../components/ui/SearchFilter';
-import { PlusCircle, Eye } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 
 const STATUS_COLORS = {
   paid: 'bg-green-100 text-green-700',
@@ -95,5 +95,4 @@ const PurchaseList = () => {
     </div>
   );
 };
-
 export default PurchaseList;

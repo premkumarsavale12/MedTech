@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
-import { Search, X, Plus, Minus, Trash2, ShoppingCart, User, Tag, Printer, Phone } from 'lucide-react';
+import { Search, X, Plus, Minus, Trash2, ShoppingCart, User,  Phone } from 'lucide-react';
 
 const getMedicineName = (product) => (
   product.name ||
@@ -13,7 +13,6 @@ const getMedicineName = (product) => (
   (product.sku ? `Medicine (${product.sku})` : 'Unnamed medicine')
 );
 
-// ─── Cart Item Row ───────────────────────────────────────────────────────
 const CartItem = ({ item, onQtyChange, onRateChange, onDiscountChange, onRemove }) => (
   <tr className="border-b border-gray-100">
     <td className="py-2 px-3">
@@ -163,7 +162,6 @@ const POS = () => {
   const [loadingSale, setLoadingSale] = useState(isEditMode);
   const [existingPayments, setExistingPayments] = useState([]);
 
-  // Auto focus search
   useEffect(() => { searchRef.current?.focus(); }, []);
 
   useEffect(() => {
@@ -206,7 +204,6 @@ const POS = () => {
     loadSale();
   }, [id, navigate]);
 
-  // Product search
   useEffect(() => {
     const timer = setTimeout(async () => {
       try {

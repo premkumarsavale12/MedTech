@@ -9,7 +9,7 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/
 
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
-  timeout: 180000, // 3 minutes for large Excel imports and cold starts
+  timeout: 180000, 
   headers: {
     'Content-Type': 'application/json',
   },
@@ -47,5 +47,4 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-
 export default api;

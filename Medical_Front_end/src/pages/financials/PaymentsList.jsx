@@ -4,7 +4,7 @@ import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
-import { PlusCircle, ArrowDownLeft, ArrowUpRight, X, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, X, Pencil, Trash2 } from 'lucide-react';
 
 const PaymentsList = () => {
   const { user } = useAuth();
@@ -349,5 +349,4 @@ const PaymentsList = () => {
     </div>
   );
 };
-
 export default PaymentsList;

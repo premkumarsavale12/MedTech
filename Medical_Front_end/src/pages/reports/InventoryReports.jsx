@@ -148,7 +148,6 @@ const InventoryReports = () => {
         </div>
       )}
 
-      {/* Quick stats for alert reports */}
       {['Low Stock', 'Out of Stock', 'Expiry'].includes(activeTab) && data.length > 0 && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 flex items-center gap-3">
           <span className="text-2xl">⚠️</span>
@@ -173,5 +172,4 @@ const InventoryReports = () => {
     </div>
   );
 };
-
 export default InventoryReports;

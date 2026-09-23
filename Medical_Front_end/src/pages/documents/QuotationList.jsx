@@ -3,7 +3,7 @@ import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
-import { PlusCircle, FileSpreadsheet, X, CheckCircle, ArrowRight } from 'lucide-react';
+import { PlusCircle, X, CheckCircle } from 'lucide-react';
 
 const QuotationList = () => {
   const [activeTab, setActiveTab] = useState('QUOTATION'); // 'QUOTATION', 'PURCHASE_ORDER', 'DELIVERY_CHALLAN'

@@ -29,7 +29,6 @@ const ProductList = () => {
     setPage(1);
   }, [location.search]);
 
-  // Bulk Import state
   const [showImportModal, setShowImportModal] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [importing, setImporting] = useState(false);
@@ -328,7 +327,6 @@ const ProductList = () => {
                   </div>
                 </div>
 
-                {/* Expected Column Format Guide */}
                 <div className="border border-gray-100 rounded-xl p-3 bg-gray-50/70 text-[11px] text-gray-600">
                   <p className="font-bold text-gray-800 mb-1">Spreadsheet Column Guide:</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -347,7 +345,6 @@ const ProductList = () => {
                   </div>
                 </div>
 
-                {/* Import Result Notification */}
                 {importResult && (
                   <div className="p-3.5 rounded-xl border border-gray-200 bg-white space-y-2">
                     <div className="flex items-center gap-3">
@@ -406,5 +403,4 @@ const ProductList = () => {
     </div>
   );
 };
-
 export default ProductList;
