@@ -17,9 +17,6 @@ const getNextSequence = async (businessId, sequenceName, prefix, session) => {
   return `${prefix}${seq.currentValue}`;
 };
 
-/**
- * Atomic Purchase Processing
- */
 export const processPurchase = async ({ businessId, userId, purchaseData, prefix = 'PUR-' }) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -160,7 +157,6 @@ export const processPurchase = async ({ businessId, userId, purchaseData, prefix
       createdBy: userId
     }], { session });
 
-    // Update Supplier Balance & Ledger
     const prevBalance = supplier.outstandingBalance || 0;
     const newBalance = prevBalance + amountDue;
     supplier.outstandingBalance = newBalance;
@@ -192,9 +188,6 @@ export const processPurchase = async ({ businessId, userId, purchaseData, prefix
   }
 };
 
-/**
- * Atomic Purchase Return Processing
- */
 export const processPurchaseReturn = async ({ businessId, userId, returnData, prefix = 'PRET-' }) => {
   const session = await mongoose.startSession();
   session.startTransaction();
