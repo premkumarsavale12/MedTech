@@ -1,13 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/axios';
-import {
-  TrendingUp, TrendingDown, AlertTriangle, AlertCircle, Clock,
-  ShoppingCart, PlusCircle, CreditCard, ArrowRight, Package
-} from 'lucide-react';
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
-} from 'recharts';
+import { TrendingUp, TrendingDown, AlertTriangle, AlertCircle, Clock, ShoppingCart, PlusCircle, CreditCard, ArrowRight } from 'lucide-react';
+import {  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 const formatINR = (val) =>
   `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;

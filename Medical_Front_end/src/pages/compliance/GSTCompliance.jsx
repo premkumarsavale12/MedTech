@@ -67,7 +67,6 @@ const GSTCompliance = () => {
         </div>
       </div>
 
-      {/* Table of Invoices with E-Way / E-Invoice status */}
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="px-5 py-3.5 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
           <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider">Eligible Invoices</h2>
