@@ -9,7 +9,7 @@ import { ApiError } from '../utils/apiError.js';
 import mongoose from 'mongoose';
 
 const getDateRange = (from, to) => {
-  const start = from ? new Date(from) : new Date(new Date().setDate(1)); // default: start of month
+  const start = from ? new Date(from) : new Date(new Date().setDate(1));
   start.setHours(0, 0, 0, 0);
   const end = to ? new Date(to) : new Date();
   end.setHours(23, 59, 59, 999);
