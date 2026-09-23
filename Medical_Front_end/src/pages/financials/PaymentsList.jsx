@@ -9,7 +9,7 @@ import { ArrowDownLeft, ArrowUpRight, X, Pencil, Trash2 } from 'lucide-react';
 const PaymentsList = () => {
   const { user } = useAuth();
   const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
-  const [activeTab, setActiveTab] = useState('RECEIPT'); // 'RECEIPT' (Payment In) or 'PAYMENT' (Payment Out)
+  const [activeTab, setActiveTab] = useState('RECEIPT'); 
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);

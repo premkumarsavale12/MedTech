@@ -6,7 +6,7 @@ import Pagination from '../../components/ui/Pagination';
 import { PlusCircle, X, CheckCircle } from 'lucide-react';
 
 const QuotationList = () => {
-  const [activeTab, setActiveTab] = useState('QUOTATION'); // 'QUOTATION', 'PURCHASE_ORDER', 'DELIVERY_CHALLAN'
+  const [activeTab, setActiveTab] = useState('QUOTATION');
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);

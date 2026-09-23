@@ -1,10 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import {
-  Home, ShoppingCart, FileText, RotateCcw, FileSpreadsheet,
-  Truck, PlusCircle, Package, Activity, Users,
-  CreditCard, DollarSign, Receipt, BarChart2, Shield, Settings,
-  ChevronLeft, ChevronRight, X
+import {  Home, ShoppingCart, FileText, RotateCcw, FileSpreadsheet, Truck, PlusCircle, Package, Activity, Users, CreditCard, DollarSign, Receipt, BarChart2, Shield, Settings, ChevronLeft, ChevronRight, X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import axios from '../../utils/axios';
@@ -137,7 +133,6 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
         <nav className="flex-1 py-3 space-y-4 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-800">
           {sections.map((section, idx) => (
             <div key={idx}>
-              {/* Section title — hidden when collapsed */}
               {!collapsed && (
                 <p className="px-4 text-[10px] font-bold text-gray-500 tracking-wider mb-1 uppercase">
                   {section.title}
@@ -197,5 +192,4 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
     </>
   );
 };
-
 export default Sidebar;
