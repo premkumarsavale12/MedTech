@@ -344,11 +344,11 @@ const POS = () => {
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-gray-100">
+    <div className="flex min-h-full flex-col overflow-y-auto bg-gray-100 lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden">
       {loadingSale && <div className="fixed inset-0 z-40 flex items-center justify-center bg-white/70 text-gray-500">Loading invoice...</div>}
 
       {/* Left: Cart */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex h-80 shrink-0 flex-col overflow-hidden sm:h-96 lg:h-auto lg:min-h-0 lg:flex-1">
 
         {/* Product Search Bar */}
         <div className="bg-white shadow-sm px-4 py-3 relative">
@@ -413,8 +413,8 @@ const POS = () => {
               </div>
             )
           ) : (
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <table className="w-full">
+            <div className="overflow-x-auto rounded-lg bg-white shadow-sm">
+              <table className="w-full min-w-160">
                 <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
                   <tr>
                     <th className="py-2 px-3 text-left">Product</th>
@@ -444,7 +444,7 @@ const POS = () => {
       </div>
 
       {/* Right: Summary & Actions */}
-      <div className="w-80 bg-white shadow-l flex flex-col border-l border-gray-200">
+      <div className="flex min-h-full w-full shrink-0 flex-col border-t border-gray-200 bg-white shadow-l lg:min-h-0 lg:w-80 lg:border-l lg:border-t-0">
 
         {/* Customer / Patient Details */}
         <div className="p-4 border-b space-y-2.5 relative">
