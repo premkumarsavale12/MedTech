@@ -55,7 +55,6 @@ const ReportChart = ({ type = 'bar', data = [], xKey, bars = [], height = 280 })
     );
   }
 
-  // Default: Bar
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart {...commonProps}>

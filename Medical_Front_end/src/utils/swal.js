@@ -55,5 +55,4 @@ export const showConfirm = async ({ title, text, confirmButtonText = 'Yes, conti
 
   return result.isConfirmed;
 };
-
 export default swal;

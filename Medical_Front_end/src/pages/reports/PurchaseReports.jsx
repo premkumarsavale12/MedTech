@@ -133,5 +133,4 @@ const PurchaseReports = () => {
     </div>
   );
 };
-
 export default PurchaseReports;

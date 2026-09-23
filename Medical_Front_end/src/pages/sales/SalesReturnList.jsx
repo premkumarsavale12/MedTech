@@ -240,5 +240,4 @@ const SalesReturnList = () => {
     </div>
   );
 };
-
 export default SalesReturnList;

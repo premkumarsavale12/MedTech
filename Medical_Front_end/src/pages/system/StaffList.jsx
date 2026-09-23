@@ -223,5 +223,4 @@ const StaffList = () => {
     </div>
   );
 };
-
 export default StaffList;

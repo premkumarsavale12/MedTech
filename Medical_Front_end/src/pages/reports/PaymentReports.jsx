@@ -119,5 +119,4 @@ const PaymentReports = () => {
     </div>
   );
 };
-
 export default PaymentReports;

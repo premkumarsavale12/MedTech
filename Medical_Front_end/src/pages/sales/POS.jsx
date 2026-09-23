@@ -71,7 +71,6 @@ const CartItem = ({ item, onQtyChange, onRateChange, onDiscountChange, onRemove 
   </tr>
 );
 
-// ─── Payment Modal ──────────────────────────────────────────────────────────
 const PaymentModal = ({ total, initialPayments, onConfirm, onClose }) => {
   const [payments, setPayments] = useState(initialPayments?.length ? initialPayments : [{ mode: 'cash', amount: total, reference: '' }]);
   const amountPaid = payments.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
@@ -595,5 +594,4 @@ const POS = () => {
     </div>
   );
 };
-
 export default POS;

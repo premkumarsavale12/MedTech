@@ -3,7 +3,6 @@ import { Bell, User, LogOut, Settings, Menu, CheckCheck, ChevronRight } from 'lu
 import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
-
 const routeTitles = {
   '/': 'Dashboard',
   '/sales/new': 'New Sale (POS)',

@@ -22,5 +22,4 @@ router.use(verifyJWT);
 router.post('/logout', logout);
 router.get('/profile', getProfile);
 router.post('/change-password', changePassword);
-
 export default router;
