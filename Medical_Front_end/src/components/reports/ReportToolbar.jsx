@@ -1,9 +1,6 @@
 import React from 'react';
 import { Search, Download, Printer, FileSpreadsheet } from 'lucide-react';
 
-/**
- * Reusable report toolbar with date filters, search, and export buttons.
- */
 const ReportToolbar = ({
   from, to, onFromChange, onToChange,
   search, onSearchChange,
@@ -12,7 +9,6 @@ const ReportToolbar = ({
 }) => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-wrap gap-3 items-end">
-      {/* Date Range */}
       <div className="flex items-end gap-2">
         <div>
           <label className="block text-xs text-gray-500 font-medium mb-1">From</label>
@@ -34,7 +30,6 @@ const ReportToolbar = ({
         </div>
       </div>
 
-      {/* Extra Filters slot */}
       {extraFilters && <div className="flex items-end gap-2">{extraFilters}</div>}
 
       {/* Search */}

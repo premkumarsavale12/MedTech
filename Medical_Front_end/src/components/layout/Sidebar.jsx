@@ -126,7 +126,6 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
             </div>
           )}
 
-          {/* Close on mobile */}
           <button
             onClick={onClose}
             className={`ml-auto text-gray-400 hover:text-white lg:hidden ${collapsed ? 'hidden' : ''}`}

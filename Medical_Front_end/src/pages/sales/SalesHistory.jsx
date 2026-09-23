@@ -105,5 +105,4 @@ const SalesHistory = () => {
     </div>
   );
 };
-
 export default SalesHistory;

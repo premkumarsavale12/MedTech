@@ -21,5 +21,4 @@ router.post(
   ]),
   createOrUpdateBusiness
 );
-
 export default router;

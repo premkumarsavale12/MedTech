@@ -260,5 +260,4 @@ const QuotationList = () => {
     </div>
   );
 };
-
 export default QuotationList;

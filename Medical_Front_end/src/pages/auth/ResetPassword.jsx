@@ -16,7 +16,6 @@ const ResetPassword = () => {
       toast.success(res.message);
       navigate('/login');
     } catch (error) {
-      // Error handled by interceptor
     }
   };
 
@@ -34,7 +33,7 @@ const ResetPassword = () => {
             <Input
               label="New Password"
               type="password"
-              {...register('password', { 
+              {...register('password', {
                 required: 'Password is required',
                 minLength: { value: 6, message: 'Password must be at least 6 characters' }
               })}
@@ -44,7 +43,7 @@ const ResetPassword = () => {
             <Input
               label="Confirm New Password"
               type="password"
-              {...register('confirmPassword', { 
+              {...register('confirmPassword', {
                 required: 'Confirm Password is required',
                 validate: val => {
                   if (watch('password') != val) {
@@ -65,7 +64,6 @@ const ResetPassword = () => {
               </button>
             </div>
           </form>
-          
           <div className="mt-6 text-center text-sm text-gray-600">
             <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500">
               Back to Login
@@ -76,5 +74,4 @@ const ResetPassword = () => {
     </main>
   );
 };
-
 export default ResetPassword;

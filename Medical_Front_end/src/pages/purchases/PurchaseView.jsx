@@ -135,5 +135,4 @@ const PurchaseView = () => {
     </div>
   );
 };
-
 export default PurchaseView;
