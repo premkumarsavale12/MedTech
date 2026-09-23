@@ -16,7 +16,7 @@ export const verifyJWT = async (req, res, next) => {
     }
 
     const decodedToken = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decodedToken.id).select('-password');
+    const user = await User.findById(decodedToken.id).select('+sessionVersion -password');
 
     if (!user) {
       throw new ApiError(401, 'User associated with token no longer exists');
@@ -24,6 +24,10 @@ export const verifyJWT = async (req, res, next) => {
 
     if (user.status !== 'active') {
       throw new ApiError(403, 'User account is disabled');
+    }
+
+    if (decodedToken.sessionVersion !== user.sessionVersion) {
+      throw new ApiError(401, 'Session expired. Please log in again.');
     }
 
     req.user = user;
