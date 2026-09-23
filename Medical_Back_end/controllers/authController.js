@@ -4,9 +4,12 @@ import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: '30d',
+const generateToken = (user) => {
+  return jwt.sign({
+    id: user._id,
+    sessionVersion: user.sessionVersion,
+  }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '2d',
   });
 };
 
@@ -33,7 +36,7 @@ export const register = async (req, res, next) => {
       role: 'staff'
     });
 
-    const token = generateToken(user._id);
+    const token = generateToken(user);
 
     // Remove password from response
     user.password = undefined;
@@ -55,7 +58,7 @@ export const login = async (req, res, next) => {
     }
 
     // Check for user
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email }).select('+password +sessionVersion');
     if (!user) {
       throw new ApiError(401, 'Invalid credentials');
     }
@@ -71,7 +74,11 @@ export const login = async (req, res, next) => {
       throw new ApiError(401, 'Invalid credentials');
     }
 
-    const token = generateToken(user._id);
+    // A successful login starts a new session and invalidates all older tokens.
+    user.sessionVersion += 1;
+    await user.save({ validateBeforeSave: false });
+
+    const token = generateToken(user);
     user.password = undefined;
 
     res.status(200).json(
@@ -84,6 +91,7 @@ export const login = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
+    await User.findByIdAndUpdate(req.user._id, { $inc: { sessionVersion: 1 } });
     res.status(200).json(new ApiResponse(200, {}, 'Logged out successfully'));
   } catch (error) {
     next(error);

@@ -43,6 +43,11 @@ const userSchema = new mongoose.Schema(
       enum: ['active', 'inactive', 'suspended'],
       default: 'active',
     },
+    sessionVersion: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
     resetPasswordToken: String,
     resetPasswordExpire: Date,
   },
