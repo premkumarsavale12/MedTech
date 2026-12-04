@@ -17,6 +17,24 @@ test('daily notifications cover expiring stock and overdue customer and supplier
   assert.match(candidates[2].message, /500\.00/);
 });
 
+test('the same alert keeps its notification key on later days', () => {
+  const product = { _id: 'product-1', name: 'Medicine', sku: 'MED-1', expiryDate: '2026-12-20' };
+  const firstDay = collectDailyAlertCandidates({
+    products: [product],
+    sales: [],
+    suppliers: [],
+    now: new Date('2026-12-04T10:00:00.000Z'),
+  });
+  const nextDay = collectDailyAlertCandidates({
+    products: [product],
+    sales: [],
+    suppliers: [],
+    now: new Date('2026-12-05T10:00:00.000Z'),
+  });
+
+  assert.equal(firstDay.candidates[0].notificationKey, nextDay.candidates[0].notificationKey);
+});
+
 test('daily notifications omit products without expiry dates', () => {
   const { candidates } = collectDailyAlertCandidates({
     products: [{ _id: 'product-1', name: 'Medicine', sku: 'MED-1' }],

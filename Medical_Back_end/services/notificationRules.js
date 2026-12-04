@@ -6,5 +6,4 @@ export const getDailyAlertWindow = (now = new Date()) => {
   return { expiryLimit, paymentDueBefore };
 };
 
-export const getDailyNotificationKey = (type, entityId, now = new Date()) =>
-  `${type}:${entityId}:${now.toISOString().slice(0, 10)}`;
+export const getNotificationKey = (type, entityId) => `${type}:${entityId}`;

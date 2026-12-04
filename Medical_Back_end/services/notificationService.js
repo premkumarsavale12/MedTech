@@ -3,7 +3,7 @@ import Sale from '../models/Sale.js';
 import Supplier from '../models/Supplier.js';
 import User from '../models/User.js';
 import Notification from '../models/Notification.js';
-import { getDailyAlertWindow, getDailyNotificationKey } from './notificationRules.js';
+import { getDailyAlertWindow, getNotificationKey } from './notificationRules.js';
 
 export const collectDailyAlertCandidates = ({ products, sales, suppliers, now = new Date() }) => {
   const { expiryLimit, paymentDueBefore } = getDailyAlertWindow(now);
@@ -12,7 +12,7 @@ export const collectDailyAlertCandidates = ({ products, sales, suppliers, now = 
   for (const product of products) {
     if (!product.expiryDate) continue;
     candidates.push({
-      notificationKey: getDailyNotificationKey('expiry', product._id, now),
+      notificationKey: getNotificationKey('expiry', product._id),
       type: 'expiry',
       title: 'Product expiry approaching',
       message: `${product.name} (${product.sku}) expires on ${new Date(product.expiryDate).toLocaleDateString('en-IN')}.`,
@@ -21,7 +21,7 @@ export const collectDailyAlertCandidates = ({ products, sales, suppliers, now = 
   }
   for (const sale of sales) {
     candidates.push({
-      notificationKey: getDailyNotificationKey('receivable', sale._id, now),
+      notificationKey: getNotificationKey('receivable', sale._id),
       type: 'receivable',
       title: 'Overdue customer payment',
       message: `Invoice ${sale.invoiceNumber} has an outstanding balance of ₹${Number(sale.amountDue).toFixed(2)}.`,
@@ -30,7 +30,7 @@ export const collectDailyAlertCandidates = ({ products, sales, suppliers, now = 
   }
   for (const supplier of suppliers) {
     candidates.push({
-      notificationKey: getDailyNotificationKey('supplier-payment', supplier._id, now),
+      notificationKey: getNotificationKey('supplier-payment', supplier._id),
       type: 'supplier_payment',
       title: 'Supplier payment due',
       message: `${supplier.name} has an outstanding payable of ₹${Number(supplier.outstandingBalance).toFixed(2)}.`,
@@ -79,15 +79,21 @@ export const runDailyNotificationChecks = async (now = new Date()) => {
     const { candidates } = collectDailyAlertCandidates({ products, sales, suppliers, now });
     if (!candidates.length || !businessUserIds.length) continue;
 
-    const operations = businessUserIds.flatMap((userId) => candidates.map((candidate) => ({
-      updateOne: {
-        filter: { userId, notificationKey: candidate.notificationKey },
-        update: {
-          $setOnInsert: { ...candidate, businessId, userId, isRead: false },
+    const operations = businessUserIds.flatMap((userId) => candidates.map((candidate) => {
+      const escapedKey = candidate.notificationKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return {
+        updateOne: {
+          filter: {
+            userId,
+            notificationKey: { $regex: `^${escapedKey}(?::\\d{4}-\\d{2}-\\d{2})?$` },
+          },
+          update: {
+            $setOnInsert: { ...candidate, businessId, userId, isRead: false },
+          },
+          upsert: true,
         },
-        upsert: true,
-      },
-    })));
+      };
+    }));
     const result = await Notification.bulkWrite(operations, { ordered: false });
     insertedCount += result.upsertedCount || 0;
   }
