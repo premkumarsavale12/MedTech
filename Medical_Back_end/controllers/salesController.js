@@ -1,11 +1,11 @@
 import { processSale, updateSale as updateSaleService } from '../services/salesService.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
-import StockMovement from '../models/StockMovement.js';
 import Business from '../models/Business.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import mongoose from 'mongoose';
+import { restoreGodownStock } from '../services/godownStockService.js';
 
 // Create Sale
 export const createSale = async (req, res, next) => {
@@ -141,27 +141,23 @@ export const cancelSale = async (req, res, next) => {
     const sale = await Sale.findOne({ _id: id, businessId }).session(session);
     if (!sale) throw new ApiError(404, 'Sale not found');
     if (sale.status === 'cancelled') throw new ApiError(400, 'Sale is already cancelled');
+    if (!['active', 'on_hold'].includes(sale.status)) {
+      throw new ApiError(400, 'Only active or held invoices can be cancelled');
+    }
 
-    // Reverse stock for each item
-    for (const item of sale.items) {
-      const product = await Product.findById(item.productId).session(session);
-      if (product) {
-        const previousStock = product.currentStock;
-        const newStock = previousStock + item.quantity;
-        product.currentStock = newStock;
-        await product.save({ session });
-
-        await StockMovement.create([{
+    if (sale.status === 'active') {
+      for (const item of sale.items) {
+        await restoreGodownStock({
           businessId,
+          userId: req.user._id,
           productId: item.productId,
-          type: 'RETURN',
           quantity: item.quantity,
-          previousStock,
-          newStock,
+          allocations: item.stockAllocations,
+          type: 'RETURN',
           reference: sale.invoiceNumber,
           notes: `Cancelled invoice ${sale.invoiceNumber}`,
-          performedBy: req.user._id
-        }], { session });
+          session
+        });
       }
     }
 
@@ -187,14 +183,35 @@ export const cancelSale = async (req, res, next) => {
 export const holdInvoice = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
-    const cartData = req.body;
+    const { heldInvoiceId, ...cartData } = req.body;
+    if (heldInvoiceId) {
+      const held = await Sale.findOne({ _id: heldInvoiceId, businessId, status: 'on_hold' });
+      if (!held) throw new ApiError(404, 'Held invoice not found');
+      Object.assign(held, cartData, {
+        businessId,
+        invoiceNumber: held.invoiceNumber,
+        status: 'on_hold',
+        payments: [],
+        amountPaid: 0,
+        amountDue: 0,
+        paymentStatus: 'credit',
+        createdBy: held.createdBy
+      });
+      await held.save();
+      res.status(200).json(new ApiResponse(200, { sale: held }, 'Held invoice updated'));
+      return;
+    }
 
     const held = await Sale.create({
+      ...cartData,
       businessId,
       invoiceNumber: `HOLD-${Date.now()}`,
-      ...cartData,
       status: 'on_hold',
       grandTotal: cartData.grandTotal || 0,
+      paymentStatus: 'credit',
+      amountPaid: 0,
+      amountDue: 0,
+      payments: [],
       createdBy: req.user._id
     });
 

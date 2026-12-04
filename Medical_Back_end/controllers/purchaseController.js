@@ -1,4 +1,7 @@
-import { processPurchase, processPurchaseReturn } from '../services/purchaseService.js';
+import {
+  processPurchase, processPurchaseReturn, updatePurchase as updatePurchaseService,
+  cancelPurchase as cancelPurchaseService
+} from '../services/purchaseService.js';
 import Purchase from '../models/Purchase.js';
 import PurchaseReturn from '../models/PurchaseReturn.js';
 import Business from '../models/Business.js';
@@ -78,6 +81,29 @@ export const getPurchaseById = async (req, res, next) => {
 
     if (!purchase) throw new ApiError(404, 'Purchase not found');
     res.status(200).json(new ApiResponse(200, { purchase }, 'Purchase retrieved'));
+  } catch (error) { next(error); }
+};
+
+export const updatePurchase = async (req, res, next) => {
+  try {
+    const purchase = await updatePurchaseService({
+      purchaseId: req.params.id,
+      businessId: req.user.businessId,
+      userId: req.user._id,
+      purchaseData: req.body
+    });
+    res.status(200).json(new ApiResponse(200, { purchase }, `Purchase ${purchase.purchaseNumber} updated successfully`));
+  } catch (error) { next(error); }
+};
+
+export const cancelPurchase = async (req, res, next) => {
+  try {
+    const purchase = await cancelPurchaseService({
+      purchaseId: req.params.id,
+      businessId: req.user.businessId,
+      userId: req.user._id
+    });
+    res.status(200).json(new ApiResponse(200, { purchase }, `Purchase ${purchase.purchaseNumber} cancelled`));
   } catch (error) { next(error); }
 };
 

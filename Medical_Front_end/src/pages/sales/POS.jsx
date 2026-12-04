@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
-import { Search, X, Plus, Minus, Trash2, ShoppingCart, User,  Phone } from 'lucide-react';
+import { Search, X, Plus, Minus, Trash2, ShoppingCart, User, Phone, Clock3 } from 'lucide-react';
 
 const getMedicineName = (product) => (
   product.name ||
@@ -161,6 +161,10 @@ const POS = () => {
   const [submitting, setSubmitting] = useState(false);
   const [loadingSale, setLoadingSale] = useState(isEditMode);
   const [existingPayments, setExistingPayments] = useState([]);
+  const [heldInvoices, setHeldInvoices] = useState([]);
+  const [showHeldModal, setShowHeldModal] = useState(false);
+  const [loadingHeld, setLoadingHeld] = useState(false);
+  const [activeHeldId, setActiveHeldId] = useState('');
 
   useEffect(() => { searchRef.current?.focus(); }, []);
 
@@ -322,7 +326,8 @@ const POS = () => {
         roundOff: parseFloat(roundOff) || 0,
         payments,
         notes,
-        isIGST
+        isIGST,
+        ...(activeHeldId ? { heldInvoiceId: activeHeldId } : {})
       };
 
       const res = isEditMode
@@ -337,6 +342,103 @@ const POS = () => {
     }
     finally {
       setSubmitting(false);
+    }
+  };
+
+  const loadHeldInvoices = async () => {
+    setLoadingHeld(true);
+    try {
+      const res = await api.get('/sales/held');
+      setHeldInvoices(res.data.held || []);
+      setShowHeldModal(true);
+    } catch {
+      setHeldInvoices([]);
+    } finally {
+      setLoadingHeld(false);
+    }
+  };
+
+  const resumeHeldInvoice = (held) => {
+    if (cart.length > 0 && !window.confirm('Replace the current POS cart with this held invoice?')) return;
+    setCart((held.items || []).map(item => ({
+      productId: item.productId?._id || item.productId,
+      name: item.name,
+      sku: item.sku,
+      rate: Number(item.rate) || 0,
+      mrp: item.mrp,
+      gstRate: Number(item.gstRate) || 0,
+      quantity: Number(item.quantity) || 1,
+      discount: Number(item.discount) || 0,
+      hsnCode: item.hsnCode || '',
+      total: Number(item.total) || calcItemTotal(
+        Number(item.rate) || 0,
+        Number(item.quantity) || 1,
+        Number(item.discount) || 0,
+        Number(item.gstRate) || 0
+      )
+    })));
+    setCustomerName(held.customerName === 'Walk-in Customer' ? '' : held.customerName || '');
+    setCustomerMobile(held.customerMobile || '');
+    setDoctorName(held.doctorName || '');
+    setInvoiceDiscount(Number(held.invoiceDiscount) || 0);
+    setRoundOff(Number(held.roundOff) || 0);
+    setNotes(held.notes || '');
+    setIsIGST((Number(held.totalIgst) || 0) > 0);
+    setExistingPayments([]);
+    setActiveHeldId(held._id);
+    setShowPayModal(false);
+    setShowHeldModal(false);
+    toast.success('Held invoice restored. Review it and collect payment to complete the sale.');
+  };
+
+  const holdCurrentInvoice = async () => {
+    if (isEditMode) return;
+    if (!cart.length) {
+      toast.error('Add items before holding an invoice');
+      return;
+    }
+    if (cart.some(item => !Number.isFinite(Number(item.quantity)) || Number(item.quantity) < 1)) {
+      toast.error('Enter a valid quantity for each item before holding');
+      return;
+    }
+    try {
+      const heldPayload = {
+        ...(activeHeldId ? { heldInvoiceId: activeHeldId } : {}),
+        customerName: customerName.trim() || 'Walk-in Customer',
+        customerMobile: customerMobile.trim(),
+        doctorName: doctorName.trim(),
+        customerGstin: '',
+        items: cart.map(item => ({
+          productId: item.productId,
+          name: item.name,
+          sku: item.sku,
+          quantity: item.quantity,
+          rate: item.rate,
+          mrp: item.mrp,
+          discount: item.discount,
+          gstRate: item.gstRate,
+          hsnCode: item.hsnCode || '',
+          total: item.total
+        })),
+        invoiceDiscount: invoiceDiscountAmt,
+        roundOff: Number(roundOff) || 0,
+        totalIgst: isIGST ? totalTax : 0,
+        grandTotal,
+        notes
+      };
+      const res = await api.post('/sales/hold', heldPayload);
+      toast.success(res.message || 'Invoice held');
+      setCart([]);
+      setCustomerName('');
+      setCustomerMobile('');
+      setDoctorName('');
+      setInvoiceDiscount(0);
+      setRoundOff(0);
+      setNotes('');
+      setActiveHeldId('');
+      setExistingPayments([]);
+    } catch {
+      // The API reports validation errors.
     }
   };
 
@@ -568,11 +670,16 @@ const POS = () => {
           >
             {isEditMode ? 'Update Invoice' : '💰 Collect Payment'}
           </button>
-          <div className="flex space-x-2">
-            <button onClick={() => setCart([])} className="flex-1 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm">
+          <div className="flex gap-2">
+            {!isEditMode && (
+              <button type="button" onClick={loadHeldInvoices} disabled={loadingHeld} className="flex-1 py-2 border border-blue-200 rounded-lg text-blue-700 hover:bg-blue-50 text-xs disabled:opacity-50">
+                <span className="inline-flex items-center gap-1"><Clock3 className="w-3.5 h-3.5" /> Held</span>
+              </button>
+            )}
+            <button type="button" onClick={() => { setCart([]); setActiveHeldId(''); }} className="flex-1 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm">
               Clear
             </button>
-            <button className="flex-1 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm">
+            <button type="button" onClick={holdCurrentInvoice} disabled={isEditMode || cart.length === 0 || submitting} className="flex-1 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm disabled:opacity-50">
               Hold
             </button>
           </div>
@@ -587,6 +694,43 @@ const POS = () => {
           onConfirm={handleCompleteSale}
           onClose={() => setShowPayModal(false)}
         />
+      )}
+
+      {showHeldModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b px-5 py-4">
+              <div>
+                <h2 className="font-bold text-gray-900">Held invoices</h2>
+                <p className="text-xs text-gray-500">Restore a draft to the POS without changing stock.</p>
+              </div>
+              <button type="button" onClick={() => setShowHeldModal(false)} aria-label="Close held invoices">
+                <X className="h-5 w-5 text-gray-500" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {loadingHeld ? (
+                <p className="py-8 text-center text-sm text-gray-400">Loading held invoices...</p>
+              ) : heldInvoices.length === 0 ? (
+                <p className="py-8 text-center text-sm text-gray-400">No held invoices found.</p>
+              ) : heldInvoices.map(held => (
+                <div key={held._id} className="flex items-center justify-between gap-4 rounded-lg border border-gray-100 p-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-gray-800">{held.customerName || 'Walk-in Customer'}</p>
+                    <p className="text-xs text-gray-500">{held.items?.length || 0} items · {new Date(held.updatedAt || held.createdAt).toLocaleString('en-IN')}</p>
+                    <p className="text-xs font-bold text-blue-700">₹{Number(held.grandTotal || 0).toFixed(2)}</p>
+                  </div>
+                  <button type="button" onClick={() => resumeHeldInvoice(held)} className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                    Restore draft
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="border-t p-3 text-right">
+              <button type="button" onClick={() => setShowHeldModal(false)} className="rounded-lg border px-4 py-2 text-sm text-gray-600 hover:bg-gray-50">Close</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

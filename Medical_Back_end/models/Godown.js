@@ -6,7 +6,8 @@ const godownSchema = new mongoose.Schema({
   location: { type: String },
   managerName: { type: String },
   contactNumber: { type: String },
-  isDefault: { type: Boolean, default: false }
+  isDefault: { type: Boolean, default: false },
+  stockVersion: { type: Number, default: 0 }
 }, { timestamps: true });
 
 godownSchema.index({ businessId: 1, name: 1 }, { unique: true });

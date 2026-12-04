@@ -26,6 +26,7 @@ const baseSections = [
     items: [
       { name: 'New Purchase', icon: PlusCircle, path: '/purchases/new' },
       { name: 'Purchases List', icon: Truck, path: '/purchases' },
+      { name: 'Purchase Returns', icon: RotateCcw, path: '/purchases/returns' },
       { name: 'Suppliers', icon: Users, path: '/suppliers' }
     ]
   },
@@ -33,7 +34,8 @@ const baseSections = [
     title: 'INVENTORY',
     items: [
       { name: 'Products', icon: Package, path: '/inventory/products' },
-      { name: 'Stock Movement', icon: Activity, path: '/inventory/movements' }
+      { name: 'Stock Movement', icon: Activity, path: '/inventory/movements' },
+      { name: 'Godowns & Transfers', icon: Package, path: '/inventory/godowns' }
     ]
   },
   {

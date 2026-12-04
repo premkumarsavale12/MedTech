@@ -18,6 +18,7 @@ import NotFound from './pages/NotFound';
 import ProductList from './pages/inventory/ProductList';
 import ProductForm from './pages/inventory/ProductForm';
 import StockHistory from './pages/inventory/StockHistory';
+import Godowns from './pages/inventory/Godowns';
 
 // Sales Pages
 import POS from './pages/sales/POS';
@@ -30,6 +31,7 @@ import PurchaseList from './pages/purchases/PurchaseList';
 import PurchaseForm from './pages/purchases/PurchaseForm';
 import PurchaseView from './pages/purchases/PurchaseView';
 import SuppliersList from './pages/purchases/SuppliersList';
+import PurchaseReturnList from './pages/purchases/PurchaseReturnList';
 
 // Financial Pages
 import PaymentsList from './pages/financials/PaymentsList';
@@ -106,6 +108,7 @@ function AppRoutes() {
           {/* Purchases & Suppliers */}
           <Route path="/purchases/new" element={<PurchaseForm />} />
           <Route path="/purchases" element={<PurchaseList />} />
+          <Route path="/purchases/returns" element={<PurchaseReturnList />} />
           <Route path="/purchases/:id" element={<PurchaseView />} />
           <Route path="/suppliers" element={<SuppliersList />} />
 
@@ -115,6 +118,7 @@ function AppRoutes() {
           <Route path="/inventory/products/:id" element={<ProductForm />} />
           <Route path="/inventory/movements" element={<StockHistory />} />
           <Route path="/inventory/movements/:id" element={<StockHistory />} />
+          <Route path="/inventory/godowns" element={<Godowns />} />
 
           {/* Financials */}
           <Route path="/financials/payments" element={<PaymentsList />} />

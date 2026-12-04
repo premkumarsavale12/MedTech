@@ -1,5 +1,10 @@
 import mongoose from 'mongoose';
 
+const stockAllocationSchema = new mongoose.Schema({
+  godownId: { type: mongoose.Schema.Types.ObjectId, ref: 'Godown', default: null },
+  quantity: { type: Number, required: true, min: 0 }
+}, { _id: false });
+
 const purchaseReturnItemSchema = new mongoose.Schema({
   productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
   name: { type: String, required: true },
@@ -8,7 +13,8 @@ const purchaseReturnItemSchema = new mongoose.Schema({
   purchasePrice: { type: Number, required: true },
   gstRate: { type: Number, default: 0 },
   totalTax: { type: Number, default: 0 },
-  total: { type: Number, required: true }
+  total: { type: Number, required: true },
+  stockAllocations: { type: [stockAllocationSchema], default: [] }
 }, { _id: false });
 
 const purchaseReturnSchema = new mongoose.Schema({
