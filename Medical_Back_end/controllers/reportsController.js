@@ -786,6 +786,150 @@ export const salesGSTReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+// ── GST by rate slab ──────────────────────────────────────────────────────────
+export const gstByRateSlabReport = async (req, res, next) => {
+  try {
+    const businessId = new mongoose.Types.ObjectId(req.user.businessId);
+    const { from, to } = req.query;
+    const { start, end } = getDateRange(from, to);
+    const dateRange = { $gte: start, $lte: end };
+
+    const [sales, purchases] = await Promise.all([
+      Sale.aggregate([
+        { $match: { businessId, status: 'active', invoiceDate: dateRange } },
+        { $unwind: '$items' },
+        {
+          $group: {
+            _id: { $ifNull: ['$items.gstRate', 0] },
+            taxableSales: { $sum: { $ifNull: ['$items.taxableAmount', 0] } },
+            outputCgst: { $sum: { $ifNull: ['$items.cgst', 0] } },
+            outputSgst: { $sum: { $ifNull: ['$items.sgst', 0] } },
+            outputIgst: { $sum: { $ifNull: ['$items.igst', 0] } },
+            outputCess: { $sum: { $ifNull: ['$items.cess', 0] } },
+            outputTax: { $sum: { $ifNull: ['$items.totalTax', 0] } }
+          }
+        }
+      ]),
+      Purchase.aggregate([
+        { $match: { businessId, status: 'active', purchaseDate: dateRange } },
+        { $unwind: '$items' },
+        {
+          $group: {
+            _id: { $ifNull: ['$items.gstRate', 0] },
+            taxablePurchases: { $sum: { $ifNull: ['$items.taxableAmount', 0] } },
+            inputCgst: { $sum: { $ifNull: ['$items.cgst', 0] } },
+            inputSgst: { $sum: { $ifNull: ['$items.sgst', 0] } },
+            inputIgst: { $sum: { $ifNull: ['$items.igst', 0] } },
+            inputTax: { $sum: { $ifNull: ['$items.totalTax', 0] } }
+          }
+        }
+      ])
+    ]);
+
+    const slabs = new Map();
+    const getSlab = rate => {
+      if (!slabs.has(rate)) {
+        slabs.set(rate, {
+          gstRate: rate,
+          taxableSales: 0, outputCgst: 0, outputSgst: 0, outputIgst: 0, outputCess: 0, outputTax: 0,
+          taxablePurchases: 0, inputCgst: 0, inputSgst: 0, inputIgst: 0, inputTax: 0
+        });
+      }
+      return slabs.get(rate);
+    };
+    sales.forEach(row => {
+      const slab = getSlab(row._id);
+      ['taxableSales', 'outputCgst', 'outputSgst', 'outputIgst', 'outputCess', 'outputTax']
+        .forEach(key => { slab[key] += row[key] || 0; });
+    });
+    purchases.forEach(row => {
+      const slab = getSlab(row._id);
+      ['taxablePurchases', 'inputCgst', 'inputSgst', 'inputIgst', 'inputTax']
+        .forEach(key => { slab[key] += row[key] || 0; });
+    });
+
+    const data = [...slabs.values()]
+      .map(row => Object.fromEntries(Object.entries({
+        ...row,
+        netTax: row.outputTax - row.inputTax
+      }).map(([key, value]) => [key, typeof value === 'number' ? parseFloat(value.toFixed(2)) : value])))
+      .sort((a, b) => a.gstRate - b.gstRate);
+    const totals = data.reduce((acc, row) => {
+      Object.keys(acc).forEach(key => { acc[key] += row[key]; });
+      return acc;
+    }, {
+      taxableSales: 0, outputCgst: 0, outputSgst: 0, outputIgst: 0, outputCess: 0, outputTax: 0,
+      taxablePurchases: 0, inputCgst: 0, inputSgst: 0, inputIgst: 0, inputTax: 0, netTax: 0
+    });
+    Object.keys(totals).forEach(key => { totals[key] = parseFloat(totals[key].toFixed(2)); });
+
+    res.status(200).json(new ApiResponse(200, { data, totals }, 'GST by rate slab report'));
+  } catch (error) { next(error); }
+};
+
+// ── Purchase input tax credit ─────────────────────────────────────────────────
+export const inputTaxCreditReport = async (req, res, next) => {
+  try {
+    const businessId = new mongoose.Types.ObjectId(req.user.businessId);
+    const { from, to } = req.query;
+    const { start, end } = getDateRange(from, to);
+
+    const data = await Purchase.aggregate([
+      { $match: { businessId, status: 'active', purchaseDate: { $gte: start, $lte: end } } },
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: {
+            purchaseId: '$_id',
+            gstRate: { $ifNull: ['$items.gstRate', 0] }
+          },
+          purchaseNumber: { $first: '$purchaseNumber' },
+          purchaseDate: { $first: '$purchaseDate' },
+          supplierName: { $first: '$supplierName' },
+          supplierGstin: { $first: '$supplierGstin' },
+          taxableAmount: { $sum: { $ifNull: ['$items.taxableAmount', 0] } },
+          cgst: { $sum: { $ifNull: ['$items.cgst', 0] } },
+          sgst: { $sum: { $ifNull: ['$items.sgst', 0] } },
+          igst: { $sum: { $ifNull: ['$items.igst', 0] } },
+          inputTaxCredit: { $sum: { $ifNull: ['$items.totalTax', 0] } }
+        }
+      },
+      { $sort: { purchaseDate: 1, purchaseNumber: 1, '_id.gstRate': 1 } },
+      {
+        $project: {
+          _id: 0,
+          purchaseNumber: 1,
+          purchaseDate: 1,
+          supplierName: 1,
+          supplierGstin: 1,
+          gstRate: '$_id.gstRate',
+          taxableAmount: { $round: ['$taxableAmount', 2] },
+          cgst: { $round: ['$cgst', 2] },
+          sgst: { $round: ['$sgst', 2] },
+          igst: { $round: ['$igst', 2] },
+          inputTaxCredit: { $round: ['$inputTaxCredit', 2] }
+        }
+      }
+    ]);
+
+    const totals = data.reduce((acc, row) => {
+      acc.taxableAmount += row.taxableAmount;
+      acc.cgst += row.cgst;
+      acc.sgst += row.sgst;
+      acc.igst += row.igst;
+      acc.inputTaxCredit += row.inputTaxCredit;
+      return acc;
+    }, {
+      purchaseCount: new Set(data.map(row => row.purchaseNumber)).size,
+      taxableAmount: 0, cgst: 0, sgst: 0, igst: 0, inputTaxCredit: 0
+    });
+    ['taxableAmount', 'cgst', 'sgst', 'igst', 'inputTaxCredit']
+      .forEach(key => { totals[key] = parseFloat(totals[key].toFixed(2)); });
+
+    res.status(200).json(new ApiResponse(200, { data, totals }, 'Purchase input tax credit report'));
+  } catch (error) { next(error); }
+};
+
 // ── Tax Summary ───────────────────────────────────────────────────────────────
 export const taxSummaryReport = async (req, res, next) => {
   try {

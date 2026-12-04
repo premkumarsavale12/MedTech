@@ -1,40 +1,45 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
-import StockMovement from '../models/StockMovement.js';
 import { adjustStock } from '../services/inventoryService.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
+import { applyStockChangeAcrossGodowns } from '../services/godownStockService.js';
 
 // Create Product
 export const createProduct = async (req, res, next) => {
+  const session = await mongoose.startSession();
+  let product;
   try {
     const businessId = req.user.businessId;
     if (!businessId) throw new ApiError(400, 'User is not linked to a business');
 
     const productData = { ...req.body, businessId, currentStock: 0 };
-    // Check if SKU exists
-    const exists = await Product.findOne({ businessId, sku: productData.sku });
-    if (exists) throw new ApiError(400, 'Product with this SKU already exists');
-
-    // Create base product
-    const product = await Product.create(productData);
-
-    // If opening stock is provided, use inventory service to add it
-    if (productData.openingStock && Number(productData.openingStock) > 0) {
-      await adjustStock({
-        productId: product._id,
-        businessId,
-        quantityChange: Number(productData.openingStock),
-        type: 'OPENING',
-        notes: 'Initial opening stock',
-        userId: req.user._id
-      });
+    const openingStock = Number(productData.openingStock || 0);
+    if (!Number.isFinite(openingStock) || openingStock < 0) {
+      throw new ApiError(400, 'Opening stock must be a non-negative number');
     }
+    await session.withTransaction(async () => {
+      const exists = await Product.findOne({ businessId, sku: productData.sku }).session(session);
+      if (exists) throw new ApiError(400, 'Product with this SKU already exists');
+      [product] = await Product.create([productData], { session });
+      if (openingStock > 0) {
+        product = await adjustStock({
+          productId: product._id,
+          businessId,
+          godownId: productData.godownId,
+          quantityChange: openingStock,
+          type: 'OPENING',
+          notes: 'Initial opening stock',
+          userId: req.user._id,
+          session
+        });
+      }
+    });
 
     res.status(201).json(new ApiResponse(201, { product }, 'Product created successfully'));
   } catch (error) {
     next(error);
-  }
+  } finally { await session.endSession(); }
 };
 
 // Get Products with filtering, search, pagination
@@ -105,21 +110,17 @@ export const updateProduct = async (req, res, next) => {
 
     const stockChange = hasOpeningStock ? newOpeningStock - oldOpeningStock : 0;
     if (stockChange > 0) {
-      const previousStock = product.currentStock || 0;
-      const newCurrentStock = previousStock + stockChange;
-
-      product.currentStock = newCurrentStock;
-      await product.save({ session });
-      await StockMovement.create([{
-        businessId,
+      const adjusted = await adjustStock({
         productId: product._id,
+        businessId,
+        godownId: product.godownId,
+        quantityChange: stockChange,
         type: 'OPENING',
-        quantity: Math.abs(stockChange),
-        previousStock,
-        newStock: newCurrentStock,
         notes: 'Opening stock updated from product edit',
-        performedBy: req.user._id
-      }], { session });
+        userId: req.user._id,
+        session
+      });
+      product.currentStock = adjusted.currentStock;
     }
 
     await session.commitTransaction();
@@ -510,6 +511,11 @@ export const importProductsCsv = async (req, res, next) => {
         skippedCount++;
         continue;
       }
+      if (!Number.isFinite(openingStock) || openingStock < 0) {
+        errors.push(`Row ${rowNum}: Opening stock must be a non-negative number. Skipped.`);
+        skippedCount++;
+        continue;
+      }
 
       // Auto-generate fallback unique SKU if not provided
       if (!sku) {
@@ -539,7 +545,7 @@ export const importProductsCsv = async (req, res, next) => {
         sellingPrice,
         mrp,
         openingStock,
-        currentStock: openingStock, // Initialized with opening stock
+        currentStock: 0,
         minimumStock,
         maximumStock,
         description,
@@ -578,29 +584,21 @@ export const importProductsCsv = async (req, res, next) => {
     if (readyProducts.length > 0) {
       const createdProducts = await Product.insertMany(readyProducts, { ordered: false });
 
-      // Create opening stock movements in bulk
-      const movements = [];
       for (const product of createdProducts) {
-        if (product.openingStock > 0) {
-          movements.push({
-            businessId,
-            productId: product._id,
-            type: 'OPENING',
-            quantity: product.openingStock,
-            previousStock: 0,
-            newStock: product.openingStock,
-            reference: 'BULK_IMPORT',
-            notes: 'Bulk spreadsheet opening stock import',
-            performedBy: req.user._id
-          });
-        }
-      }
-
-      if (movements.length > 0) {
+        const openingStock = Number(product.openingStock) || 0;
+        if (openingStock <= 0) continue;
         try {
-          await StockMovement.insertMany(movements, { ordered: false });
-        } catch (stockErr) {
-          console.error('StockMovement bulk insert warning:', stockErr.message);
+          await applyStockChangeAcrossGodowns({
+            businessId,
+            userId: req.user._id,
+            productId: product._id,
+            quantityChange: openingStock,
+            type: 'OPENING',
+            reference: 'BULK_IMPORT',
+            notes: 'Bulk spreadsheet opening stock import'
+          });
+        } catch (stockError) {
+          errors.push(`Opening stock for "${product.name}" could not be applied: ${stockError.message}`);
         }
       }
 

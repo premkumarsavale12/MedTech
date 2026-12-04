@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 import Sequence from '../models/Sequence.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
-import StockMovement from '../models/StockMovement.js';
 import { ApiError } from '../utils/apiError.js';
+import { applyStockChangeAcrossGodowns, restoreGodownStock } from './godownStockService.js';
 
 /**
  * Atomically generates next invoice number for a business.
@@ -38,8 +38,19 @@ export const processSale = async ({ businessId, userId, cartData, business }) =>
       roundOff = 0,
       payments = [],
       notes = '',
-      isIGST = false
+      isIGST = false,
+      heldInvoiceId
     } = cartData;
+
+    let heldInvoice = null;
+    if (heldInvoiceId) {
+      heldInvoice = await Sale.findOne({
+        _id: heldInvoiceId,
+        businessId,
+        status: 'on_hold'
+      }).session(session);
+      if (!heldInvoice) throw new ApiError(404, 'Held invoice not found or already completed');
+    }
 
     // --- Step 1: Generate unique invoice number ---
     const invoiceNumber = await getNextInvoiceNumber(
@@ -58,7 +69,9 @@ export const processSale = async ({ businessId, userId, cartData, business }) =>
     for (const item of items) {
       const product = await Product.findOne({ _id: item.productId, businessId }).session(session);
       if (!product) throw new ApiError(404, `Product not found: ${item.productId}`);
-      if (product.currentStock < item.quantity) {
+      const quantity = Number(item.quantity);
+      if (!Number.isFinite(quantity) || quantity <= 0) throw new ApiError(400, 'Invalid sale item quantity');
+      if (product.currentStock < quantity) {
         throw new ApiError(400, `Insufficient stock for "${product.name}". Available: ${product.currentStock}`);
       }
 
@@ -91,7 +104,7 @@ export const processSale = async ({ businessId, userId, cartData, business }) =>
         name: product.name,
         sku: product.sku,
         hsnCode: item.hsnCode || product.hsnCode,
-        quantity: item.quantity,
+        quantity,
         unit: item.unit || 'pcs',
         mrp: product.mrp,
         rate: item.rate,
@@ -151,26 +164,26 @@ export const processSale = async ({ businessId, userId, cartData, business }) =>
     }], { session });
 
     // --- Step 4: Reduce stock and log StockMovement for each item ---
-    for (const item of saleItems) {
-      const product = await Product.findById(item.productId).session(session);
-      const previousStock = product.currentStock;
-      const newStock = previousStock - item.quantity;
-
-      product.currentStock = newStock;
-      await product.save({ session });
-
-      await StockMovement.create([{
+    for (let index = 0; index < saleItems.length; index += 1) {
+      const item = saleItems[index];
+      const stockChange = await applyStockChangeAcrossGodowns({
         businessId,
+        userId,
         productId: item.productId,
+        godownId: items[index].godownId,
+        quantityChange: -item.quantity,
         type: 'SALE',
-        quantity: item.quantity,
-        previousStock,
-        newStock,
         reference: invoiceNumber,
         notes: `Sale via invoice ${invoiceNumber}`,
-        performedBy: userId
-      }], { session });
+        session
+      });
+      item.stockAllocations = stockChange.stockAllocations;
+      sale.items[index].stockAllocations = stockChange.stockAllocations;
     }
+    sale.markModified('items');
+    await sale.save({ session });
+
+    if (heldInvoice) await heldInvoice.deleteOne({ session });
 
     // Manual customer entry is used; no customer account module is required.
     await session.commitTransaction();
@@ -195,16 +208,17 @@ export const updateSale = async ({ saleId, businessId, userId, cartData }) => {
     if (sale.status !== 'active') throw new ApiError(400, 'Only active invoices can be edited');
 
     for (const oldItem of sale.items) {
-      const product = await Product.findById(oldItem.productId).session(session);
-      if (!product) continue;
-      const previousStock = product.currentStock;
-      product.currentStock += oldItem.quantity;
-      await product.save({ session });
-      await StockMovement.create([{
-        businessId, productId: oldItem.productId, type: 'RETURN', quantity: oldItem.quantity,
-        previousStock, newStock: product.currentStock, reference: sale.invoiceNumber,
-        notes: `Restored stock while editing invoice ${sale.invoiceNumber}`, performedBy: userId
-      }], { session });
+      await restoreGodownStock({
+        businessId,
+        userId,
+        productId: oldItem.productId,
+        quantity: oldItem.quantity,
+        allocations: oldItem.stockAllocations,
+        type: 'RETURN',
+        reference: sale.invoiceNumber,
+        notes: `Restored stock while editing invoice ${sale.invoiceNumber}`,
+        session
+      });
     }
 
     const {
@@ -275,18 +289,25 @@ export const updateSale = async ({ saleId, businessId, userId, cartData }) => {
     });
     await sale.save({ session });
 
-    for (const item of saleItems) {
-      const product = await Product.findById(item.productId).session(session);
-      const previousStock = product.currentStock;
-      product.currentStock -= item.quantity;
-      await product.save({ session });
-      await StockMovement.create([{
-        businessId, productId: item.productId, type: 'SALE', quantity: item.quantity,
-        previousStock, newStock: product.currentStock, reference: sale.invoiceNumber,
-        notes: `Updated sale via invoice ${sale.invoiceNumber}`, performedBy: userId
-      }], { session });
+    for (let index = 0; index < saleItems.length; index += 1) {
+      const item = saleItems[index];
+      const stockChange = await applyStockChangeAcrossGodowns({
+        businessId,
+        userId,
+        productId: item.productId,
+        godownId: items[index].godownId,
+        quantityChange: -item.quantity,
+        type: 'SALE',
+        reference: sale.invoiceNumber,
+        notes: `Updated sale via invoice ${sale.invoiceNumber}`,
+        session
+      });
+      item.stockAllocations = stockChange.stockAllocations;
+      sale.items[index].stockAllocations = stockChange.stockAllocations;
     }
 
+    sale.markModified('items');
+    await sale.save({ session });
     await session.commitTransaction();
     session.endSession();
     return sale;

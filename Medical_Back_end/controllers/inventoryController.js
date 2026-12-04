@@ -7,7 +7,7 @@ import Product from '../models/Product.js';
 // Adjust Stock Manually
 export const manualStockAdjustment = async (req, res, next) => {
   try {
-    const { productId, type, quantity, notes } = req.body; // type: 'ADJUSTMENT_ADD' or 'ADJUSTMENT_SUBTRACT'
+    const { productId, godownId, type, quantity, notes } = req.body; // type: 'ADJUSTMENT_ADD' or 'ADJUSTMENT_SUBTRACT'
     const businessId = req.user.businessId;
 
     if (!['ADJUSTMENT_ADD', 'ADJUSTMENT_SUBTRACT'].includes(type)) {
@@ -18,6 +18,7 @@ export const manualStockAdjustment = async (req, res, next) => {
 
     const product = await adjustStock({
       productId,
+      godownId,
       businessId,
       quantityChange: qtyChange,
       type,

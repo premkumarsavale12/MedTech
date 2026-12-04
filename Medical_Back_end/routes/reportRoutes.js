@@ -21,6 +21,8 @@ import {
   customerReceivablesReport,
   paymentByModeReport,
   salesGSTReport,
+  gstByRateSlabReport,
+  inputTaxCreditReport,
   taxSummaryReport
 } from '../controllers/reportsController.js';
 
@@ -58,6 +60,8 @@ router.get('/payments/by-mode', paymentByModeReport);
 
 // GST Reports
 router.get('/gst/sales-gst', salesGSTReport);
+router.get('/gst/by-rate-slab', gstByRateSlabReport);
+router.get('/gst/input-tax-credit', inputTaxCreditReport);
 router.get('/gst/tax-summary', taxSummaryReport);
 
 export default router;

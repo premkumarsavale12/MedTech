@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Bell, User, LogOut, Settings, Menu, CheckCheck, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import api from '../../utils/axios';
 
 const routeTitles = {
   '/': 'Dashboard',
@@ -11,9 +12,11 @@ const routeTitles = {
   '/documents': 'Quotations & Orders',
   '/purchases/new': 'New Purchase',
   '/purchases': 'Purchases List',
+  '/purchases/returns': 'Purchase Returns',
   '/suppliers': 'Suppliers',
   '/inventory/products': 'Products & Inventory',
   '/inventory/movements': 'Stock Movement',
+  '/inventory/godowns': 'Godowns & Transfers',
   '/financials/payments': 'Payments',
   '/financials/expenses': 'Expenses',
   '/compliance/gst': 'E-Way & E-Invoice',
@@ -23,63 +26,30 @@ const routeTitles = {
   '/profile': 'My Profile',
 };
 
-const STORAGE_KEY = 'medical_notifications_read_ids';
-
-const initialNotifications = [
-  {
-    id: 1,
-    title: 'Low stock alert',
-    message: 'Paracetamol 500mg is below reorder level.',
-    time: '2 min ago',
-    unread: true,
-    tone: 'warning',
-  },
-  {
-    id: 2,
-    title: 'Payment received',
-    message: 'Invoice INV-1024 was settled successfully.',
-    time: '26 min ago',
-    unread: true,
-    tone: 'success',
-  },
-  {
-    id: 3,
-    title: 'Supplier update',
-    message: 'Two pending purchase orders need approval.',
-    time: '1 hour ago',
-    unread: false,
-    tone: 'info',
-  },
-];
-
-const getReadNotificationIds = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-};
-
-const saveReadNotificationIds = (ids) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-};
-
 const Navbar = ({ onToggleSidebar }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState(() => {
-    const readIds = getReadNotificationIds();
-    return initialNotifications.filter((item) => !readIds.includes(item.id));
-  });
+  const [notifications, setNotifications] = useState([]);
+  const [notificationError, setNotificationError] = useState('');
+  const [unreadCount, setUnreadCount] = useState(0);
   const dropdownRef = useRef(null);
   const notificationsRef = useRef(null);
 
   const pageTitle = routeTitles[location.pathname] || 'Medicare ERP';
-  const unreadCount = notifications.filter((item) => item.unread).length;
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const response = await api.get('/notifications', { params: { limit: 20 } });
+      setNotifications(response.data.notifications || []);
+      setUnreadCount(response.data.unreadCount || 0);
+      setNotificationError('');
+    } catch {
+      setNotificationError('Notifications could not be loaded.');
+    }
+  }, []);
 
   const handleLogout = async () => {
     setDropdownOpen(false);
@@ -87,35 +57,27 @@ const Navbar = ({ onToggleSidebar }) => {
     navigate('/login');
   };
 
-  const markAllAsRead = () => {
-    const currentIds = notifications.map((item) => item.id);
-    if (currentIds.length === 0) return;
-
-    const mergedReadIds = [...new Set([...getReadNotificationIds(), ...currentIds])];
-    saveReadNotificationIds(mergedReadIds);
-    setNotifications([]);
+  const markAllAsRead = async () => {
+    try {
+      await api.patch('/notifications/read-all');
+      setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      setNotificationError('Notifications could not be marked as read.');
+    }
   };
 
-  const handleNotificationClick = (id) => {
-    setNotifications((prev) => {
-      const nextNotifications = prev.filter((item) => item.id !== id);
-      const mergedReadIds = [...new Set([...getReadNotificationIds(), id])];
-      saveReadNotificationIds(mergedReadIds);
-      return nextNotifications;
-    });
-  };
-
-  const addNotification = (newItem) => {
-    setNotifications((prev) => {
-      const isAlreadyRead = getReadNotificationIds().includes(newItem.id);
-      const alreadyExists = prev.some((item) => item.id === newItem.id);
-
-      if (isAlreadyRead || alreadyExists) {
-        return prev;
-      }
-
-      return [{ ...newItem, unread: true }, ...prev];
-    });
+  const handleNotificationClick = async (notification) => {
+    if (notification.isRead) return;
+    try {
+      await api.patch(`/notifications/${notification._id}/read`);
+      setNotifications((current) => current.map((item) =>
+        item._id === notification._id ? { ...item, isRead: true } : item
+      ));
+      setUnreadCount((count) => Math.max(0, count - 1));
+    } catch {
+      setNotificationError('Notification could not be marked as read.');
+    }
   };
 
   useEffect(() => {
@@ -132,19 +94,11 @@ const Navbar = ({ onToggleSidebar }) => {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      addNotification({
-        id: 99,
-        title: 'New stock update',
-        message: 'Inventory sync completed successfully.',
-        time: 'Just now',
-        unread: true,
-        tone: 'info',
-      });
-    }, 6000);
-
-    return () => clearTimeout(timer);
-  }, []);
+    if (!user) return undefined;
+    void loadNotifications();
+    const timer = setInterval(() => void loadNotifications(), 60 * 1000);
+    return () => clearInterval(timer);
+  }, [loadNotifications, user]);
 
   return (
     <header className="bg-white border-b border-gray-200 h-14 lg:h-16 flex items-center justify-between px-3 sm:px-6 shrink-0 z-20 shadow-sm">
@@ -199,24 +153,30 @@ const Navbar = ({ onToggleSidebar }) => {
               </div>
 
               <div className="max-h-80 overflow-y-auto">
+                {notificationError && (
+                  <p className="px-4 py-2 text-xs text-red-600" role="alert">{notificationError}</p>
+                )}
                 {notifications.length === 0 ? (
                   <div className="px-4 py-8 text-center text-sm text-gray-500">
-                    No new notifications.
+                    No notifications yet.
                   </div>
                 ) : (
                   notifications.map((notification) => (
                     <button
-                      key={notification.id}
-                      onClick={() => handleNotificationClick(notification.id)}
+                      key={notification._id}
+                      onClick={() => {
+                        void handleNotificationClick(notification);
+                        if (notification.link) navigate(notification.link);
+                      }}
                       className={`flex w-full items-start gap-3 border-b border-gray-100 px-4 py-3 text-left transition-colors ${
-                        notification.unread ? 'bg-blue-50/60 hover:bg-blue-50' : 'bg-white hover:bg-gray-50'
+                        !notification.isRead ? 'bg-blue-50/60 hover:bg-blue-50' : 'bg-white hover:bg-gray-50'
                       }`}
                     >
                       <div
                         className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-bold ${
-                          notification.tone === 'warning'
+                          notification.type === 'expiry'
                             ? 'bg-amber-100 text-amber-700'
-                            : notification.tone === 'success'
+                            : notification.type === 'supplier_payment' || notification.type === 'receivable'
                               ? 'bg-emerald-100 text-emerald-700'
                               : 'bg-sky-100 text-sky-700'
                         }`}
@@ -227,12 +187,14 @@ const Navbar = ({ onToggleSidebar }) => {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-semibold text-gray-900">{notification.title}</p>
-                          {notification.unread && (
+                          {!notification.isRead && (
                             <span className="h-2 w-2 rounded-full bg-blue-500" />
                           )}
                         </div>
                         <p className="mt-1 text-[11px] leading-5 text-gray-600">{notification.message}</p>
-                        <p className="mt-1 text-[10px] text-gray-400">{notification.time}</p>
+                        <p className="mt-1 text-[10px] text-gray-400">
+                          {new Date(notification.createdAt).toLocaleString('en-IN')}
+                        </p>
                       </div>
                     </button>
                   ))
@@ -240,9 +202,12 @@ const Navbar = ({ onToggleSidebar }) => {
               </div>
 
               <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50 px-4 py-2.5">
-                <span className="text-[10px] font-medium text-gray-500">Today</span>
-                <button className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-700 hover:text-gray-900">
-                  View all
+                <span className="text-[10px] font-medium text-gray-500">Daily expiry and payment alerts</span>
+                <button
+                  onClick={() => void loadNotifications()}
+                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-700 hover:text-gray-900"
+                >
+                  Refresh
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>

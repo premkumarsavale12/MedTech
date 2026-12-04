@@ -29,6 +29,7 @@ const productSchema = new mongoose.Schema({
   // Inventory Limits
   openingStock: { type: Number, default: 0 },
   currentStock: { type: Number, default: 0 }, // Synced via movements
+  locationStockVersion: { type: Number, default: 0 },
   minimumStock: { type: Number, default: 0 },
   maximumStock: { type: Number, default: 0 },
   godownId: { type: mongoose.Schema.Types.ObjectId, ref: 'Godown' },

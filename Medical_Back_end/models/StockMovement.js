@@ -6,7 +6,7 @@ const stockMovementSchema = new mongoose.Schema({
   
     type: {
     type: String,
-    enum: ['OPENING', 'PURCHASE', 'SALE', 'ADJUSTMENT_ADD', 'ADJUSTMENT_SUBTRACT', 'RETURN', 'PURCHASE_RETURN', 'TRANSFER'],
+    enum: ['OPENING', 'PURCHASE', 'SALE', 'ADJUSTMENT_ADD', 'ADJUSTMENT_SUBTRACT', 'RETURN', 'PURCHASE_RETURN', 'TRANSFER', 'LOCATION_ASSIGNMENT'],
     required: true
   },
   
@@ -16,6 +16,12 @@ const stockMovementSchema = new mongoose.Schema({
   
   reference: { type: String }, // e.g. Invoice ID, Order ID
   notes: { type: String },
+  sourceGodownId: { type: mongoose.Schema.Types.ObjectId, ref: 'Godown' },
+  destinationGodownId: { type: mongoose.Schema.Types.ObjectId, ref: 'Godown' },
+  previousLocationStock: { type: Number },
+  newLocationStock: { type: Number },
+  previousDestinationStock: { type: Number },
+  newDestinationStock: { type: Number },
   
   performedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   

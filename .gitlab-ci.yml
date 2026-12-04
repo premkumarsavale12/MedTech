@@ -1,0 +1,42 @@
+stages:
+  - test
+  - build
+  - deploy
+
+backend-tests:
+  stage: test
+  image: node:20
+  script:
+    - cd Medical_Back_end
+    - npm ci
+    - npm test
+    - npm run check
+
+frontend-build:
+  stage: build
+  image: node:20
+  script:
+    - cd Medical_Front_end
+    - npm ci
+    - npm run lint
+    - npm run build
+
+render-backend-deploy:
+  stage: deploy
+  image: curlimages/curl:8.12.1
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $RENDER_BACKEND_DEPLOY_HOOK'
+      when: manual
+    - when: never
+  script:
+    - curl --fail --request POST "$RENDER_BACKEND_DEPLOY_HOOK"
+
+render-frontend-deploy:
+  stage: deploy
+  image: curlimages/curl:8.12.1
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $RENDER_FRONTEND_DEPLOY_HOOK'
+      when: manual
+    - when: never
+  script:
+    - curl --fail --request POST "$RENDER_FRONTEND_DEPLOY_HOOK"

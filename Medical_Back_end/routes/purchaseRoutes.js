@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   createPurchase, getPurchases, getPurchaseById,
-  createPurchaseReturn, getPurchaseReturns
+  updatePurchase, cancelPurchase, createPurchaseReturn, getPurchaseReturns
 } from '../controllers/purchaseController.js';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
 
@@ -10,8 +10,10 @@ router.use(verifyJWT);
 
 router.post('/returns', createPurchaseReturn);
 router.get('/returns', getPurchaseReturns);
+router.put('/:id/cancel', cancelPurchase);
 router.post('/', createPurchase);
 router.get('/', getPurchases);
+router.put('/:id', updatePurchase);
 router.get('/:id', getPurchaseById);
 
 export default router;

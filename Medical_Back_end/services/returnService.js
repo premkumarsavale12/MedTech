@@ -3,8 +3,8 @@ import Sequence from '../models/Sequence.js';
 import SalesReturn from '../models/SalesReturn.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
-import StockMovement from '../models/StockMovement.js';
 import { ApiError } from '../utils/apiError.js';
+import { applyStockChangeAcrossGodowns, restoreGodownStock } from './godownStockService.js';
 
 const getNextSequence = async (businessId, sequenceName, prefix, session) => {
   const seq = await Sequence.findOneAndUpdate(
@@ -25,6 +25,52 @@ export const processSalesReturn = async ({ businessId, userId, returnData, prefi
 
   try {
     const { saleId, invoiceNumber, customerId, customerName, items, refundAmount = 0, refundMode = 'credit_adjust', reason = '' } = returnData;
+    if (!Array.isArray(items) || items.length === 0) throw new ApiError(400, 'At least one return item is required');
+
+    let sourceSale = null;
+    if (saleId || invoiceNumber) {
+      const query = { businessId };
+      if (saleId) query._id = saleId;
+      else query.invoiceNumber = invoiceNumber;
+      sourceSale = await Sale.findOne(query).session(session);
+      if (!sourceSale) throw new ApiError(404, 'Sale for return was not found');
+      if (!['active', 'returned'].includes(sourceSale.status)) {
+        throw new ApiError(400, 'This sale cannot be returned in its current state');
+      }
+    }
+
+    const previousReturns = sourceSale
+      ? await SalesReturn.find({ businessId, saleId: sourceSale._id }).session(session)
+      : [];
+    const soldByProduct = new Map();
+    const returnedByProduct = new Map();
+    const returnedByLocation = new Map();
+    for (const soldItem of sourceSale?.items || []) {
+      const key = String(soldItem.productId);
+      soldByProduct.set(key, (soldByProduct.get(key) || 0) + Number(soldItem.quantity));
+    }
+    for (const previousReturn of previousReturns) {
+      for (const returnedItem of previousReturn.items) {
+        const key = String(returnedItem.productId);
+        returnedByProduct.set(key, (returnedByProduct.get(key) || 0) + Number(returnedItem.quantity));
+        for (const allocation of returnedItem.stockAllocations || []) {
+          const locationKey = `${key}:${allocation.godownId || 'unassigned'}`;
+          returnedByLocation.set(locationKey, (returnedByLocation.get(locationKey) || 0) + Number(allocation.quantity));
+        }
+      }
+    }
+    const currentReturnByProduct = new Map();
+    for (const item of items) {
+      const key = String(item.productId);
+      const quantity = Number(item.quantity);
+      if (!Number.isFinite(quantity) || quantity <= 0) throw new ApiError(400, 'Invalid sales return quantity');
+      const totalReturned = (returnedByProduct.get(key) || 0) +
+        (currentReturnByProduct.get(key) || 0) + quantity;
+      if (sourceSale && totalReturned > (soldByProduct.get(key) || 0)) {
+        throw new ApiError(400, 'Return quantity exceeds the remaining sold quantity');
+      }
+      currentReturnByProduct.set(key, (currentReturnByProduct.get(key) || 0) + quantity);
+    }
 
     const returnNumber = await getNextSequence(businessId, 'sales_return', prefix, session);
     let grandTotal = 0;
@@ -34,38 +80,67 @@ export const processSalesReturn = async ({ businessId, userId, returnData, prefi
       const product = await Product.findOne({ _id: item.productId, businessId }).session(session);
       if (!product) throw new ApiError(404, `Product not found: ${item.productId}`);
 
-      const itemTotal = item.quantity * item.rate;
+      const quantity = Number(item.quantity);
+      const rate = Number(item.rate);
+      if (!Number.isFinite(rate) || rate < 0) throw new ApiError(400, 'Invalid sales return rate');
+      const itemTotal = quantity * rate;
       grandTotal += itemTotal;
 
-      returnItems.push({
+      const returnItem = {
         productId: product._id,
         name: product.name,
         sku: product.sku,
-        quantity: item.quantity,
-        rate: item.rate,
+        quantity,
+        rate,
         gstRate: item.gstRate || 0,
         totalTax: 0,
         total: parseFloat(itemTotal.toFixed(2))
-      });
-
-      // Stock Increase on Return
-      const prevStock = product.currentStock || 0;
-      const newStock = prevStock + item.quantity;
-      product.currentStock = newStock;
-      await product.save({ session });
-
-      // Log Stock Movement
-      await StockMovement.create([{
-        businessId,
-        productId: product._id,
-        type: 'RETURN',
-        quantity: item.quantity,
-        previousStock: prevStock,
-        newStock: newStock,
-        reference: returnNumber,
-        notes: `Sales Return ${returnNumber} for Invoice ${invoiceNumber || 'Direct'}`,
-        performedBy: userId
-      }], { session });
+      };
+      returnItems.push(returnItem);
+      const sourceAllocations = new Map();
+      for (const saleItem of sourceSale?.items || []) {
+        if (String(saleItem.productId) !== String(product._id)) continue;
+        for (const allocation of saleItem.stockAllocations || []) {
+          const godownId = allocation.godownId || null;
+          const key = godownId ? String(godownId) : 'unassigned';
+          sourceAllocations.set(key, {
+            godownId,
+            quantity: (sourceAllocations.get(key)?.quantity || 0) + Number(allocation.quantity)
+          });
+        }
+      }
+      const remainingSaleAllocations = [...sourceAllocations.entries()].map(([key, allocation]) => ({
+        godownId: allocation.godownId,
+        quantity: Math.max(0, allocation.quantity -
+          (returnedByLocation.get(`${String(product._id)}:${key}`) || 0))
+      })).filter((allocation) => allocation.quantity > 0);
+      const restored = sourceSale
+        ? await restoreGodownStock({
+          businessId,
+          userId,
+          productId: product._id,
+          quantity,
+          allocations: remainingSaleAllocations,
+          type: 'RETURN',
+          reference: returnNumber,
+          notes: `Sales Return ${returnNumber} for Invoice ${invoiceNumber || sourceSale?.invoiceNumber || 'Direct'}`,
+          session
+        })
+        : (await applyStockChangeAcrossGodowns({
+          businessId,
+          userId,
+          productId: product._id,
+          quantityChange: quantity,
+          type: 'RETURN',
+          reference: returnNumber,
+          notes: `Sales Return ${returnNumber} for Invoice ${invoiceNumber || 'Direct'}`,
+          session
+        })).stockAllocations;
+      returnItem.stockAllocations = restored;
+      for (const allocation of restored || []) {
+        const key = `${String(product._id)}:${allocation.godownId || 'unassigned'}`;
+        returnedByLocation.set(key, (returnedByLocation.get(key) || 0) + Number(allocation.quantity));
+      }
     }
 
     const [salesReturn] = await SalesReturn.create([{

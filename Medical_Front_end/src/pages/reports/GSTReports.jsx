@@ -4,9 +4,15 @@ import api from '../../utils/axios';
 import ReportToolbar from '../../components/reports/ReportToolbar';
 import ReportTable from '../../components/reports/ReportTable';
 import ReportChart from '../../components/reports/ReportChart';
-import { exportToCSV, printReport, getDefaultDateRange, formatCurrency } from '../../utils/reportUtils';
+import { exportToCSV, printReport, getDefaultDateRange, formatCurrency, formatDate } from '../../utils/reportUtils';
 
-const TABS = ['Tax Summary', 'Sales GST', 'Input Tax Credit'];
+const TABS = ['Tax Summary', 'Sales GST', 'GST by Rate Slab', 'Input Tax Credit'];
+const ENDPOINT_MAP = {
+  'Tax Summary': '/reports/gst/tax-summary',
+  'Sales GST': '/reports/gst/sales-gst',
+  'GST by Rate Slab': '/reports/gst/by-rate-slab',
+  'Input Tax Credit': '/reports/gst/input-tax-credit',
+};
 
 const GSTReports = () => {
   const defaults = getDefaultDateRange();
@@ -17,17 +23,11 @@ const GSTReports = () => {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const endpointMap = {
-    'Tax Summary': '/reports/gst/tax-summary',
-    'Sales GST': '/reports/gst/sales-gst',
-    'Input Tax Credit': '/reports/gst/tax-summary',
-  };
-
   const fetchReport = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get(endpointMap[activeTab], { params: { from, to } });
-      if (activeTab === 'Tax Summary' || activeTab === 'Input Tax Credit') {
+      const res = await api.get(ENDPOINT_MAP[activeTab], { params: { from, to } });
+      if (activeTab === 'Tax Summary') {
         setSummary(res.data.summary || null);
         setData([]);
       } else {
@@ -49,6 +49,35 @@ const GSTReports = () => {
     { header: 'Total Tax (₹)', key: 'totalTax', align: 'right', cell: r => <span className="font-bold text-blue-700">{formatCurrency(r.totalTax)}</span> },
   ];
 
+  const rateSlabColumns = [
+    { header: 'GST Rate', key: 'gstRate', cell: r => `${r.gstRate}%` },
+    { header: 'Sales Taxable (₹)', key: 'taxableSales', align: 'right', cell: r => formatCurrency(r.taxableSales) },
+    { header: 'Output CGST (₹)', key: 'outputCgst', align: 'right', cell: r => formatCurrency(r.outputCgst) },
+    { header: 'Output SGST (₹)', key: 'outputSgst', align: 'right', cell: r => formatCurrency(r.outputSgst) },
+    { header: 'Output IGST (₹)', key: 'outputIgst', align: 'right', cell: r => formatCurrency(r.outputIgst) },
+    { header: 'Output CESS (₹)', key: 'outputCess', align: 'right', cell: r => formatCurrency(r.outputCess) },
+    { header: 'Purchase Taxable (₹)', key: 'taxablePurchases', align: 'right', cell: r => formatCurrency(r.taxablePurchases) },
+    { header: 'Input CGST (₹)', key: 'inputCgst', align: 'right', cell: r => formatCurrency(r.inputCgst) },
+    { header: 'Input SGST (₹)', key: 'inputSgst', align: 'right', cell: r => formatCurrency(r.inputSgst) },
+    { header: 'Input IGST (₹)', key: 'inputIgst', align: 'right', cell: r => formatCurrency(r.inputIgst) },
+    { header: 'Output Tax (₹)', key: 'outputTax', align: 'right', cell: r => formatCurrency(r.outputTax) },
+    { header: 'Input Tax Credit (₹)', key: 'inputTax', align: 'right', cell: r => formatCurrency(r.inputTax) },
+    { header: 'Net Tax (₹)', key: 'netTax', align: 'right', cell: r => <span className="font-bold text-blue-700">{formatCurrency(r.netTax)}</span> },
+  ];
+
+  const inputTaxCreditColumns = [
+    { header: 'Purchase Date', key: 'purchaseDate', cell: r => formatDate(r.purchaseDate), exportKey: 'purchaseDate' },
+    { header: 'Purchase No.', key: 'purchaseNumber' },
+    { header: 'Supplier', key: 'supplierName' },
+    { header: 'Supplier GSTIN', key: 'supplierGstin' },
+    { header: 'GST Rate', key: 'gstRate', cell: r => `${r.gstRate}%` },
+    { header: 'Taxable Amount (₹)', key: 'taxableAmount', align: 'right', cell: r => formatCurrency(r.taxableAmount) },
+    { header: 'CGST (₹)', key: 'cgst', align: 'right', cell: r => formatCurrency(r.cgst) },
+    { header: 'SGST (₹)', key: 'sgst', align: 'right', cell: r => formatCurrency(r.sgst) },
+    { header: 'IGST (₹)', key: 'igst', align: 'right', cell: r => formatCurrency(r.igst) },
+    { header: 'Input Tax Credit (₹)', key: 'inputTaxCredit', align: 'right', cell: r => <span className="font-bold text-green-700">{formatCurrency(r.inputTaxCredit)}</span> },
+  ];
+
   const taxSummaryCards = summary ? [
     { label: 'Total Sales', value: formatCurrency(summary.totalSales), color: 'text-blue-600', bg: 'bg-blue-50' },
     { label: 'Taxable Amount', value: formatCurrency(summary.taxableAmount), color: 'text-indigo-600', bg: 'bg-indigo-50' },
@@ -60,21 +89,13 @@ const GSTReports = () => {
     { label: 'Net Tax Payable', value: formatCurrency(summary.netTaxPayable), color: 'text-red-700', bg: 'bg-red-50' },
   ] : [];
 
-  const itcRows = summary ? [
-    { label: 'Total Output Tax (on Sales)', outputTax: summary.totalOutputTax, inputTax: null, net: null },
-    { label: 'Total Input Tax Credit (on Purchases)', outputTax: null, inputTax: 0, net: null },
-    { label: 'Net GST Payable', outputTax: null, inputTax: null, net: summary.netTaxPayable },
-  ] : [];
-
-  const itcColumns = [
-    { header: 'Description', key: 'label' },
-    { header: 'Output Tax (₹)', key: 'outputTax', align: 'right', cell: r => r.outputTax !== null ? formatCurrency(r.outputTax) : '-' },
-    { header: 'Input Tax Credit (₹)', key: 'inputTax', align: 'right', cell: r => r.inputTax !== null ? formatCurrency(r.inputTax) : '-' },
-    { header: 'Net Payable (₹)', key: 'net', align: 'right', cell: r => r.net !== null ? <span className="text-red-600 font-bold">{formatCurrency(r.net)}</span> : '-' },
-  ];
-
-  const columns = activeTab === 'Sales GST' ? salesGSTColumns : itcColumns;
-  const tableData = activeTab === 'Tax Summary' ? [] : activeTab === 'Sales GST' ? data : itcRows;
+  const columns = activeTab === 'Sales GST' ? salesGSTColumns
+    : activeTab === 'GST by Rate Slab' ? rateSlabColumns
+      : inputTaxCreditColumns;
+  const tableData = activeTab === 'Tax Summary' ? [] : data;
+  const exportColumns = activeTab === 'Sales GST' ? salesGSTColumns
+    : activeTab === 'GST by Rate Slab' ? rateSlabColumns
+      : inputTaxCreditColumns;
 
   return (
     <div className="space-y-5">
@@ -95,7 +116,11 @@ const GSTReports = () => {
 
       <ReportToolbar
         from={from} to={to} onFromChange={setFrom} onToChange={setTo}
-        onExportCSV={activeTab === 'Sales GST' ? () => exportToCSV(data, salesGSTColumns, 'gst_sales') : undefined}
+        onExportCSV={activeTab === 'Tax Summary' ? undefined : () => exportToCSV(
+          data,
+          exportColumns,
+          activeTab === 'Sales GST' ? 'gst_sales' : activeTab === 'GST by Rate Slab' ? 'gst_rate_slab' : 'gst_input_tax_credit'
+        )}
         onPrint={() => printReport(`GST Report - ${activeTab}`)}
       />
 
@@ -104,12 +129,45 @@ const GSTReports = () => {
       ) : (
         <>
           {/* Tax Summary Cards */}
-          {(activeTab === 'Tax Summary' || activeTab === 'Input Tax Credit') && taxSummaryCards.length > 0 && (
+          {activeTab === 'Tax Summary' && taxSummaryCards.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {taxSummaryCards.map(card => (
                 <div key={card.label} className={`${card.bg} rounded-xl border border-gray-100 p-4 shadow-sm`}>
                   <p className="text-xs text-gray-500 font-medium">{card.label}</p>
                   <p className={`text-lg font-bold mt-1 ${card.color}`}>{card.value}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'Input Tax Credit' && summary && (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {[
+                { label: 'Purchases', value: summary.purchaseCount },
+                { label: 'Taxable Purchases', value: formatCurrency(summary.taxableAmount) },
+                { label: 'Input CGST', value: formatCurrency(summary.cgst) },
+                { label: 'Input SGST', value: formatCurrency(summary.sgst) },
+                { label: 'Input IGST', value: formatCurrency(summary.igst) },
+                { label: 'Total Input Tax Credit', value: formatCurrency(summary.inputTaxCredit) },
+              ].map(card => (
+                <div key={card.label} className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
+                  <p className="text-xs text-gray-500">{card.label}</p>
+                  <p className="text-lg font-bold text-gray-800 mt-1">{card.value}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'GST by Rate Slab' && summary && (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {[
+                { label: 'Output Tax', value: formatCurrency(summary.outputTax) },
+                { label: 'Input Tax Credit', value: formatCurrency(summary.inputTax) },
+                { label: 'Net Tax', value: formatCurrency(summary.netTax) },
+              ].map(card => (
+                <div key={card.label} className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
+                  <p className="text-xs text-gray-500">{card.label}</p>
+                  <p className="text-lg font-bold text-gray-800 mt-1">{card.value}</p>
                 </div>
               ))}
             </div>
@@ -124,6 +182,21 @@ const GSTReports = () => {
                 data={data.map(d => ({ ...d, name: `${d.gstRate}% GST` }))}
                 xKey="name"
                 bars={[{ key: 'totalTax', label: 'Tax Collected' }]}
+              />
+            </div>
+          )}
+
+          {activeTab === 'GST by Rate Slab' && data.length > 0 && (
+            <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
+              <h3 className="text-sm font-semibold text-gray-600 mb-4">Net GST by Rate Slab</h3>
+              <ReportChart
+                type="bar"
+                data={data.map(d => ({ ...d, name: `${d.gstRate}% GST` }))}
+                xKey="name"
+                bars={[
+                  { key: 'outputTax', label: 'Output Tax' },
+                  { key: 'inputTax', label: 'Input Tax Credit' },
+                ]}
               />
             </div>
           )}
@@ -148,7 +221,7 @@ const GSTReports = () => {
           )}
 
           {/* Table */}
-          {tableData.length > 0 && <ReportTable columns={columns} data={tableData} />}
+          {activeTab !== 'Tax Summary' && <ReportTable columns={columns} data={tableData} />}
 
           {/* GSTR Note */}
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-700">
@@ -156,7 +229,7 @@ const GSTReports = () => {
             <ul className="list-disc list-inside space-y-1 text-blue-600">
               <li>GSTR-1: Report all outward supplies (Sales GST tab data)</li>
               <li>GSTR-3B: Summarized monthly return using Tax Summary data</li>
-              <li>Input Tax Credit is available once the Purchase module is configured</li>
+              <li>Input Tax Credit is calculated from active purchase records in the selected date range.</li>
             </ul>
           </div>
         </>
