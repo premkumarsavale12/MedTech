@@ -151,7 +151,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                     <NavLink
                       key={item.name}
                       to={item.path}
-                      end={item.path === '/'}
+                      end={['/', '/sales', '/purchases'].includes(item.path)}
                       title={collapsed ? item.name : undefined}
                       onClick={() => { if (window.innerWidth < 1024) onClose(); }}
                       className={({ isActive }) =>
