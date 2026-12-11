@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
 import SearchFilter from '../../components/ui/SearchFilter';
+import { showSuccess } from '../../utils/swal';
 import { Plus, Edit, Trash2, Activity, Upload, Download, FileSpreadsheet, X, CheckCircle, AlertTriangle } from 'lucide-react';
 
 const defaultApiUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
@@ -92,7 +93,10 @@ const ProductList = () => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setImportResult(res.data || res);
-      toast.success(res.message || 'Bulk products imported successfully!');
+      showSuccess(
+        'Products imported successfully',
+        res.message || 'The Excel file was uploaded and products were imported.'
+      );
       fetchProducts();
     } catch (err) {
       const message = err.response?.data?.message || err.message || 'Bulk product import failed.';
