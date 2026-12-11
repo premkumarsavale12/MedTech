@@ -74,6 +74,65 @@ const ensureSupplierCodeIndex = async () => {
   }
 };
 
+const ensureSaleInvoiceIndex = async () => {
+  try {
+    const saleCollection = mongoose.connection.db.collection('sales');
+
+    try {
+      await saleCollection.dropIndex('invoiceNumber_1');
+    } catch (error) {
+      // Ignore if the legacy global invoice index does not exist
+    }
+
+    await saleCollection.createIndex(
+      { businessId: 1, invoiceNumber: 1 },
+      { unique: true, name: 'businessId_1_invoiceNumber_1' }
+    );
+  } catch (error) {
+    console.warn('Sale invoice index migration skipped:', error.message);
+  }
+};
+
+const synchronizeInvoiceSequences = async () => {
+  try {
+    const saleCollection = mongoose.connection.db.collection('sales');
+    const sequenceCollection = mongoose.connection.db.collection('sequences');
+    const latestByBusiness = new Map();
+
+    const cursor = saleCollection.find(
+      { invoiceNumber: { $type: 'string' } },
+      { projection: { businessId: 1, invoiceNumber: 1 } }
+    );
+
+    for await (const sale of cursor) {
+      const match = sale.invoiceNumber.match(/(\d+)$/);
+      if (!match) continue;
+
+      const invoiceValue = Number(match[1]);
+      const currentValue = latestByBusiness.get(sale.businessId.toString()) || 0;
+      if (invoiceValue > currentValue) {
+        latestByBusiness.set(sale.businessId.toString(), invoiceValue);
+      }
+    }
+
+    for (const [businessId, currentValue] of latestByBusiness) {
+      await sequenceCollection.updateOne(
+        {
+          businessId: new mongoose.Types.ObjectId(businessId),
+          sequenceName: 'invoice'
+        },
+        {
+          $max: { currentValue },
+          $setOnInsert: { businessId: new mongoose.Types.ObjectId(businessId), sequenceName: 'invoice' }
+        },
+        { upsert: true }
+      );
+    }
+  } catch (error) {
+    console.warn('Invoice sequence synchronization skipped:', error.message);
+  }
+};
+
 const ConnectDb = async () => {
   try {
     if (!process.env.MONGO_URI) {
@@ -90,6 +149,8 @@ const ConnectDb = async () => {
     });
 
     await ensureSupplierCodeIndex();
+    await ensureSaleInvoiceIndex();
+    await synchronizeInvoiceSequences();
     console.log('MongoDB Atlas connected successfully');
   } catch (error) {
     console.error('MongoDB Atlas connection failed:', error.message);
