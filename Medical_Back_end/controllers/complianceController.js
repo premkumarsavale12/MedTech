@@ -38,9 +38,6 @@ export const generateEInvoice = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-/**
- * Generates E-Way Bill payload and number for invoices > ₹50,000
- */
 export const generateEWayBill = async (req, res, next) => {
   try {
     const { saleId, transporterId, transporterName, vehicleNumber, distanceKm } = req.body;
