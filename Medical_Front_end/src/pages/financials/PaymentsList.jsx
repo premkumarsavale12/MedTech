@@ -190,10 +190,10 @@ const PaymentsList = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 bg-gray-100 p-1 rounded-xl w-fit text-xs font-medium">
+      <div className="flex flex-wrap gap-1.5 bg-gray-100 p-1 rounded-xl w-full sm:w-fit text-xs font-medium">
         <button
           onClick={() => { setActiveTab('RECEIPT'); setPage(1); }}
-          className={`px-4 py-2 rounded-lg transition-all ${
+          className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg transition-all ${
             activeTab === 'RECEIPT' ? 'bg-white text-green-700 font-bold shadow-sm' : 'text-gray-500 hover:text-gray-800'
           }`}
         >
@@ -201,7 +201,7 @@ const PaymentsList = () => {
         </button>
         <button
           onClick={() => { setActiveTab('PAYMENT'); setPage(1); }}
-          className={`px-4 py-2 rounded-lg transition-all ${
+          className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg transition-all ${
             activeTab === 'PAYMENT' ? 'bg-white text-rose-700 font-bold shadow-sm' : 'text-gray-500 hover:text-gray-800'
           }`}
         >
@@ -221,9 +221,9 @@ const PaymentsList = () => {
 
       {/* Record Payment Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex justify-between items-center px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
               <h2 className="text-sm font-bold text-gray-900">
                 {editingPayment
                   ? (activeTab === 'RECEIPT' ? 'Edit Customer Receipt' : 'Edit Supplier Payment')
@@ -231,7 +231,7 @@ const PaymentsList = () => {
               </h2>
               <button type="button" onClick={() => { setShowModal(false); resetForm(); }}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-3.5 text-xs">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1">
               {activeTab === 'RECEIPT' ? (
                 <div>
                   <label className="block text-gray-600 font-medium mb-1">Customer Name *</label>
@@ -288,7 +288,7 @@ const PaymentsList = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-gray-600 font-medium mb-1">Payment Mode</label>
                   <select

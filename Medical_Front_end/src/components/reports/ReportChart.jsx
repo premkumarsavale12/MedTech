@@ -25,14 +25,23 @@ const ReportChart = ({ type = 'bar', data = [], xKey, bars = [], height = 280 })
   if (type === 'pie') {
     const pieKey = bars[0]?.key || 'value';
     const labelKey = xKey || 'name';
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 640;
     return (
       <ResponsiveContainer width="100%" height={height}>
         <PieChart>
-          <Pie data={data} dataKey={pieKey} nameKey={labelKey} cx="50%" cy="50%" outerRadius={100} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+          <Pie
+            data={data}
+            dataKey={pieKey}
+            nameKey={labelKey}
+            cx="50%"
+            cy="50%"
+            outerRadius={isNarrow ? 72 : 95}
+            label={isNarrow ? false : ({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+          >
             {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
           </Pie>
           <Tooltip formatter={(val) => formatCurrency(val)} />
-          <Legend />
+          <Legend wrapperStyle={{ fontSize: '12px' }} />
         </PieChart>
       </ResponsiveContainer>
     );

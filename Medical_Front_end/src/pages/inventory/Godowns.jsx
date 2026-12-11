@@ -170,7 +170,7 @@ const Godowns = () => {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {godowns.map((godown) => (
               <button key={godown._id} onClick={() => setSelectedId(godown._id)}
-                className={`rounded-xl border p-4 text-left transition ${selectedId === godown._id ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-gray-200 bg-white hover:border-indigo-200'}`}>
+                className={`w-full min-w-0 rounded-xl border p-4 text-left transition ${selectedId === godown._id ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-gray-200 bg-white hover:border-indigo-200'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="rounded-lg bg-white p-2 text-indigo-600 shadow-sm"><Building2 className="h-5 w-5" /></span>
@@ -198,7 +198,7 @@ const Godowns = () => {
 
           {selectedGodown && (
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-              <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 sm:px-5 py-4">
                 <div>
                   <h2 className="font-semibold text-gray-900">{selectedGodown.name} stock</h2>
                   <p className="mt-0.5 text-xs text-gray-500">Location balance with legacy stock shown separately where applicable.</p>
@@ -254,7 +254,7 @@ const Godowns = () => {
             </div>
             <input required value={godownForm.name} onChange={(event) => setGodownForm({ ...godownForm, name: event.target.value })} placeholder="Godown name *" className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-indigo-400" />
             <input value={godownForm.location} onChange={(event) => setGodownForm({ ...godownForm, location: event.target.value })} placeholder="Address / location" className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-indigo-400" />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input value={godownForm.managerName} onChange={(event) => setGodownForm({ ...godownForm, managerName: event.target.value })} placeholder="Manager" className="min-w-0 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-indigo-400" />
               <input value={godownForm.contactNumber} onChange={(event) => setGodownForm({ ...godownForm, contactNumber: event.target.value })} placeholder="Contact" className="min-w-0 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-indigo-400" />
             </div>

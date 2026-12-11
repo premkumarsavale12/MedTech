@@ -132,13 +132,13 @@ const PurchaseReturnList = () => {
       {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} onPageChange={nextPage => { setLoading(true); setPage(nextPage); }} />}
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="flex justify-between items-center px-6 py-4 border-b bg-gray-50">
+            <div className="flex justify-between items-center px-4 sm:px-6 py-4 border-b bg-gray-50 shrink-0">
               <h2 className="text-sm font-bold text-gray-900">Create Purchase Return</h2>
               <button type="button" onClick={() => setShowModal(false)} aria-label="Close"><X className="w-5 h-5 text-gray-400" /></button>
             </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs overflow-y-auto">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
               <div>
                 <label className="block text-gray-600 font-medium mb-1">Purchase to return</label>
                 <select value={purchaseId} onChange={event => selectPurchase(event.target.value)} required className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white">
@@ -159,7 +159,7 @@ const PurchaseReturnList = () => {
                   </div>
                   <div className="space-y-2">
                     {items.map((item, index) => (
-                      <div key={item.rowId} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border border-gray-100 rounded-lg p-2.5">
+                      <div key={item.rowId} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 border border-gray-100 rounded-lg p-2.5">
                         <label className="flex items-start gap-2 min-w-0">
                           <input type="checkbox" checked={item.selected} onChange={event => updateItem(index, { selected: event.target.checked })} />
                           <span className="min-w-0">
@@ -167,16 +167,18 @@ const PurchaseReturnList = () => {
                             <span className="text-[10px] text-gray-400">Purchased {item.quantity} · ₹{Number(item.purchasePrice || 0).toFixed(2)} each</span>
                           </span>
                         </label>
-                        <span className="text-gray-500">Qty</span>
-                        <input
-                          type="number"
-                          min="1"
-                          max={item.quantity}
-                          value={item.returnQuantity}
-                          onChange={event => updateItem(index, { returnQuantity: event.target.value })}
-                          disabled={!item.selected}
-                          className="w-20 px-2 py-1 border border-gray-200 rounded text-right disabled:bg-gray-50"
-                        />
+                        <div className="flex items-center justify-between sm:justify-end gap-2 pl-6 sm:pl-0 shrink-0">
+                          <span className="text-gray-500">Qty</span>
+                          <input
+                            type="number"
+                            min="1"
+                            max={item.quantity}
+                            value={item.returnQuantity}
+                            onChange={event => updateItem(index, { returnQuantity: event.target.value })}
+                            disabled={!item.selected}
+                            className="w-20 px-2 py-1 border border-gray-200 rounded text-right disabled:bg-gray-50"
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>

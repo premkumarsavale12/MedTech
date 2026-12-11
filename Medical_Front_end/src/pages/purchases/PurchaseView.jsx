@@ -35,8 +35,8 @@ const PurchaseView = () => {
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      <div className="flex justify-between items-center print:hidden">
-        <Link to="/purchases" className="flex items-center text-gray-600 hover:text-gray-800">
+      <div className="flex flex-wrap justify-between items-center gap-3 print:hidden">
+        <Link to="/purchases" className="flex items-center text-gray-600 hover:text-gray-800 text-sm">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to Purchases
         </Link>
         <button onClick={handlePrint}
@@ -45,31 +45,32 @@ const PurchaseView = () => {
         </button>
       </div>
 
-      <div ref={printRef} className="bg-white rounded-lg shadow-sm border p-8">
-        <div className="flex justify-between items-start mb-8">
+      <div ref={printRef} className="bg-white rounded-lg shadow-sm border p-4 sm:p-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start gap-2 mb-6 sm:mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">PURCHASE INVOICE</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-800">PURCHASE INVOICE</h1>
             <p className="text-gray-500 text-sm mt-1">#{purchase.purchaseNumber}</p>
           </div>
-          <div className="text-right">
+          <div className="sm:text-right">
             <p className="text-sm text-gray-500">Date: {new Date(purchase.purchaseDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
           </div>
         </div>
 
-        <div className="mb-6 flex justify-between items-start">
+        <div className="mb-6 flex flex-col sm:flex-row justify-between items-start gap-4">
           <div>
             <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Supplier</p>
             <p className="font-semibold text-gray-800">{purchase.supplierName}</p>
             {purchase.supplierGstin && <p className="text-sm text-gray-600">GSTIN: {purchase.supplierGstin}</p>}
             {purchase.supplierInvoiceNumber && <p className="text-sm text-gray-600">Vendor Bill: {purchase.supplierInvoiceNumber}</p>}
           </div>
-          <div className="text-right">
+          <div className="sm:text-right">
             <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Payment Status</p>
             <p className="font-semibold text-gray-800 capitalize">{purchase.paymentStatus}</p>
           </div>
         </div>
 
-        <table className="w-full border-collapse mb-6">
+        <div className="overflow-x-auto mb-6 print:overflow-visible">
+          <table className="w-full min-w-[540px] border-collapse">
           <thead>
             <tr className="border-b-2 border-gray-800">
               <th className="py-2 text-left text-sm">#</th>
@@ -100,9 +101,10 @@ const PurchaseView = () => {
             ))}
           </tbody>
         </table>
+        </div>
 
         <div className="flex justify-end">
-          <div className="w-64 space-y-1">
+          <div className="w-full sm:w-64 space-y-1">
             <div className="flex justify-between text-sm"><span className="text-gray-500">Sub Total</span><span>₹{Number(purchase.subTotal || 0).toFixed(2)}</span></div>
             {purchase.totalDiscount > 0 && <div className="flex justify-between text-sm text-red-500"><span>Discount</span><span>-₹{Number(purchase.totalDiscount || 0).toFixed(2)}</span></div>}
             {purchase.totalCgst > 0 && <div className="flex justify-between text-sm"><span className="text-gray-500">CGST</span><span>₹{Number(purchase.totalCgst || 0).toFixed(2)}</span></div>}
@@ -122,8 +124,8 @@ const PurchaseView = () => {
           </div>
         )}
 
-        <div className="mt-8 pt-6 border-t flex items-center justify-end gap-4">
-          <div className="text-right text-[11px] text-gray-500">
+        <div className="mt-8 pt-6 border-t flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-4">
+          <div className="sm:text-right text-[11px] text-gray-500">
             <p className="font-semibold uppercase tracking-wide text-gray-700">Scan to view bill</p>
             <p className="mt-1">Purchase: {purchase.purchaseNumber}</p>
           </div>

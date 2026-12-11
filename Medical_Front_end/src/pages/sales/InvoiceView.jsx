@@ -45,11 +45,11 @@ const InvoiceView = ({ publicView = false }) => {
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      {!publicView && <div className="flex justify-between items-center print:hidden">
-        <Link to="/sales" className="flex items-center text-gray-600 hover:text-gray-800">
+      {!publicView && <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 print:hidden">
+        <Link to="/sales" className="flex items-center text-gray-600 hover:text-gray-800 text-sm">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to Sales
         </Link>
-        <div className="flex space-x-3">
+        <div className="flex flex-wrap gap-2">
           {!isCancelled && (
             <Link to={`/sales/${id}/edit`} className="flex items-center px-3 py-2 border border-amber-300 text-amber-700 rounded-md hover:bg-amber-50 text-sm">
               <Pencil className="w-4 h-4 mr-1" /> Edit Invoice
@@ -69,32 +69,32 @@ const InvoiceView = ({ publicView = false }) => {
       </div>}
 
       {/* Invoice Body */}
-      <div ref={printRef} className={`bg-white rounded-lg shadow-sm border p-8 ${isCancelled ? 'opacity-60' : ''}`}>
+      <div ref={printRef} className={`bg-white rounded-lg shadow-sm border p-4 sm:p-8 ${isCancelled ? 'opacity-60' : ''}`}>
         {isCancelled && (
-          <div className="text-center text-red-600 font-bold text-2xl border-2 border-red-600 rounded mb-4 py-2">
+          <div className="text-center text-red-600 font-bold text-xl sm:text-2xl border-2 border-red-600 rounded mb-4 py-2">
             CANCELLED
           </div>
         )}
 
         {/* Header */}
-        <div className="flex justify-between items-start mb-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-6 sm:mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">TAX INVOICE</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-800">TAX INVOICE</h1>
             <p className="text-gray-500 text-sm mt-1">#{sale.invoiceNumber}</p>
           </div>
 
-          <div className="flex items-start gap-4">
-            <div className="text-right">
+          <div className="flex items-start justify-between sm:justify-end gap-4 w-full sm:w-auto">
+            <div className="sm:text-right">
               <p className="text-sm text-gray-500">Date: {new Date(sale.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
             </div>
-            <div className="bg-white border border-gray-200 rounded-md p-2 shadow-sm">
+            <div className="bg-white border border-gray-200 rounded-md p-2 shadow-sm shrink-0">
               <QRCodeSVG value={qrValue} size={74} bgColor="#ffffff" fgColor="#111827" />
             </div>
           </div>
         </div>
 
         {/* Bill To & Doctor Prescribed By */}
-        <div className="mb-6 flex justify-between items-start">
+        <div className="mb-6 flex flex-col sm:flex-row justify-between items-start gap-4">
           <div>
             <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Patient / Customer</p>
             <p className="font-semibold text-gray-800">{sale.customerName}</p>
@@ -104,7 +104,7 @@ const InvoiceView = ({ publicView = false }) => {
             {sale.customerGstin && <p className="text-sm text-gray-600">GSTIN: {sale.customerGstin}</p>}
           </div>
           {sale.doctorName && (
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Prescribed By</p>
               <p className="font-semibold text-gray-800">Dr. {sale.doctorName}</p>
             </div>
@@ -112,7 +112,8 @@ const InvoiceView = ({ publicView = false }) => {
         </div>
 
         {/* Items Table */}
-        <table className="w-full border-collapse mb-6">
+        <div className="overflow-x-auto mb-6 print:overflow-visible">
+          <table className="w-full min-w-[540px] border-collapse">
           <thead>
             <tr className="border-b-2 border-gray-800">
               <th className="py-2 text-left text-sm">#</th>
@@ -143,10 +144,11 @@ const InvoiceView = ({ publicView = false }) => {
             ))}
           </tbody>
         </table>
+        </div>
 
         {/* Totals */}
         <div className="flex justify-end">
-          <div className="w-64 space-y-1">
+          <div className="w-full sm:w-64 space-y-1">
             <div className="flex justify-between text-sm"><span className="text-gray-500">Sub Total</span><span>₹{sale.subTotal.toFixed(2)}</span></div>
             {sale.totalDiscount > 0 && <div className="flex justify-between text-sm text-red-500"><span>Discount</span><span>-₹{sale.totalDiscount.toFixed(2)}</span></div>}
             {sale.totalCgst > 0 && <div className="flex justify-between text-sm"><span className="text-gray-500">CGST</span><span>₹{sale.totalCgst.toFixed(2)}</span></div>}

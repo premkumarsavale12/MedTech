@@ -259,22 +259,22 @@ const ProductList = () => {
 
       {/* Bulk Import CSV / Excel Modal */}
       {showImportModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
-                <h2 className="text-sm font-bold text-gray-900">Bulk Import Products (CSV / Excel)</h2>
+            <div className="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileSpreadsheet className="w-5 h-5 text-indigo-600 shrink-0" />
+                <h2 className="text-sm font-bold text-gray-900 truncate">Bulk Import Products (CSV / Excel)</h2>
               </div>
               <button
                 onClick={() => setShowImportModal(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-gray-400 hover:text-gray-600 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 text-xs">
               {/* Template Download Prompt */}
               <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
@@ -283,7 +283,7 @@ const ProductList = () => {
                     Download our ready-to-use template with headers and sample medicines.
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => downloadTemplate('xlsx')}
@@ -329,7 +329,7 @@ const ProductList = () => {
 
                 <div className="border border-gray-100 rounded-xl p-3 bg-gray-50/70 text-[11px] text-gray-600">
                   <p className="font-bold text-gray-800 mb-1">Spreadsheet Column Guide:</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-1.5">
                     <div><span className="font-semibold text-gray-900">Name*</span>: Product name</div>
                     <div><span className="font-semibold text-gray-900">SKU*</span>: Unique item code</div>
                     <div><span className="font-semibold">Barcode</span>: EAN/UPC barcode</div>
@@ -370,7 +370,7 @@ const ProductList = () => {
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-gray-100 flex justify-end gap-2">
+                <div className="pt-3 border-t border-gray-100 flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setShowImportModal(false)}

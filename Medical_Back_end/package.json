@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "test": "node --test",
-    "check": "node scripts/checkSyntax.js"
+    "check": "node scripts/checkSyntax.js",
+    "seed:demo": "node scripts/seedDemoData.js"
   },
   "keywords": [
     "medical",

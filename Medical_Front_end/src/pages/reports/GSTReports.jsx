@@ -105,10 +105,10 @@ const GSTReports = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
+      <div className="flex flex-wrap gap-1 bg-gray-100 p-1 rounded-xl w-full sm:w-fit">
         {TABS.map(tab => (
           <button key={tab} onClick={() => { setActiveTab(tab); setData([]); setSummary(null); }}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === tab ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+            className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${activeTab === tab ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
             {tab}
           </button>
         ))}
@@ -130,7 +130,7 @@ const GSTReports = () => {
         <>
           {/* Tax Summary Cards */}
           {activeTab === 'Tax Summary' && taxSummaryCards.length > 0 && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               {taxSummaryCards.map(card => (
                 <div key={card.label} className={`${card.bg} rounded-xl border border-gray-100 p-4 shadow-sm`}>
                   <p className="text-xs text-gray-500 font-medium">{card.label}</p>
@@ -141,7 +141,7 @@ const GSTReports = () => {
           )}
 
           {activeTab === 'Input Tax Credit' && summary && (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               {[
                 { label: 'Purchases', value: summary.purchaseCount },
                 { label: 'Taxable Purchases', value: formatCurrency(summary.taxableAmount) },
@@ -159,7 +159,7 @@ const GSTReports = () => {
           )}
 
           {activeTab === 'GST by Rate Slab' && summary && (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
                 { label: 'Output Tax', value: formatCurrency(summary.outputTax) },
                 { label: 'Input Tax Credit', value: formatCurrency(summary.inputTax) },
@@ -203,7 +203,7 @@ const GSTReports = () => {
 
           {/* Sales GST Totals */}
           {activeTab === 'Sales GST' && summary && (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               {[
                 { label: 'Taxable Amount', value: formatCurrency(summary.taxableAmount) },
                 { label: 'Total CGST', value: formatCurrency(summary.totalCgst) },

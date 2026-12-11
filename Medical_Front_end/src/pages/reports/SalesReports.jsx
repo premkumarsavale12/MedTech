@@ -107,12 +107,12 @@ const SalesReports = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-1 bg-gray-100 p-1 rounded-xl w-fit">
+      <div className="flex flex-wrap gap-1 bg-gray-100 p-1 rounded-xl w-full sm:w-fit">
         {TABS.map(tab => (
           <button
             key={tab}
             onClick={() => { setActiveTab(tab); setData([]); }}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === tab ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+            className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${activeTab === tab ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
           >
             {tab}
           </button>
@@ -136,7 +136,7 @@ const SalesReports = () => {
 
       {/* Summary Cards */}
       {data.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Total Records', value: data.length },
             { label: 'Total Sales', value: formatCurrency(data.reduce((s, r) => s + (r.totalSales || r.totalRevenue || r.totalAmount || r.revenue || 0), 0)) },

@@ -75,13 +75,13 @@ const ProductForm = () => {
 
   return (
     <div className="max-w-4xl mx-auto pb-10">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold text-gray-800">{isEdit ? 'Edit Product' : 'Add New Product'}</h1>
-        <Link to="/inventory/products" className="text-gray-500 hover:text-gray-700">Back to List</Link>
+        <Link to="/inventory/products" className="text-sm text-gray-500 hover:text-gray-700">Back to List</Link>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+        <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Basic Details</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input label="Product Name *" {...register('name', { required: 'Required' })} error={errors.name} />
@@ -92,7 +92,7 @@ const ProductForm = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+        <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Pricing</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input label="Purchase Price *" type="number" step="0.01" {...register('purchasePrice', { required: 'Required' })} error={errors.purchasePrice} />
@@ -102,7 +102,7 @@ const ProductForm = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+        <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Inventory Rules</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Input
@@ -119,7 +119,7 @@ const ProductForm = () => {
 
         <div className="flex flex-col sm:flex-row justify-end gap-3">
           {isEdit && currentStock === 0 && (
-            <div className="flex items-center gap-2 mr-auto">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-2 w-full sm:w-auto sm:mr-auto">
               <Input
                 label="Add Stock"
                 type="number"
@@ -131,7 +131,7 @@ const ProductForm = () => {
                 type="button"
                 onClick={handleUpdateStock}
                 disabled={updatingStock || isSubmitting}
-                className="mt-6 px-5 py-2 bg-emerald-600 text-white font-medium rounded-md shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                className="px-5 py-2 bg-emerald-600 text-white font-medium rounded-md shadow-sm hover:bg-emerald-700 disabled:opacity-50 shrink-0"
               >
                 {updatingStock ? 'Updating...' : 'Update Stock'}
               </button>
