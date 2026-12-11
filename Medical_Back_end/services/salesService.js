@@ -9,19 +9,43 @@ import { applyStockChangeAcrossGodowns, restoreGodownStock } from './godownStock
  * Atomically generates next invoice number for a business.
  */
 const getNextInvoiceNumber = async (businessId, prefix = 'INV-', session) => {
-  const seq = await Sequence.findOneAndUpdate(
-    { businessId, sequenceName: 'invoice' },
-    { $inc: { currentValue: 1 } },
-    { new: true, upsert: true, session }
-  );
-  return `${prefix}${seq.currentValue}`;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const seq = await Sequence.findOneAndUpdate(
+      { businessId, sequenceName: 'invoice' },
+      { $inc: { currentValue: 1 } },
+      { new: true, upsert: true, session }
+    );
+    const invoiceNumber = `${prefix}${seq.currentValue}`;
+    const existingSale = await Sale.exists({
+      businessId,
+      invoiceNumber
+    }).session(session);
+
+    if (!existingSale) return invoiceNumber;
+  }
+
+  throw new ApiError(409, 'Unable to generate a unique invoice number. Please try again.');
 };
+
+const isInvoiceDuplicateError = (error) =>
+  error?.code === 11000 &&
+  (
+    error?.keyPattern?.invoiceNumber ||
+    error?.keyValue?.invoiceNumber ||
+    error?.message?.includes('invoiceNumber')
+  );
 
 /**
  * Master sales transaction. All steps run inside a single MongoDB session.
  * If ANY step fails, the entire transaction rolls back.
  */
-export const processSale = async ({ businessId, userId, cartData, business }) => {
+export const processSale = async ({
+  businessId,
+  userId,
+  cartData,
+  business,
+  invoiceRetryCount = 0
+}) => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
@@ -194,6 +218,23 @@ export const processSale = async ({ businessId, userId, cartData, business }) =>
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
+
+    if (isInvoiceDuplicateError(error) && invoiceRetryCount < 5) {
+      await Sequence.findOneAndUpdate(
+        { businessId, sequenceName: 'invoice' },
+        { $inc: { currentValue: 1 } },
+        { upsert: true }
+      );
+
+      return processSale({
+        businessId,
+        userId,
+        cartData,
+        business,
+        invoiceRetryCount: invoiceRetryCount + 1
+      });
+    }
+
     throw error;
   }
 };
