@@ -152,13 +152,13 @@ const ExpenseList = () => {
       </div>
 
       {/* Filter and Total bar */}
-      <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <label className="text-xs text-gray-500">Filter Category:</label>
+          <label className="text-xs text-gray-500 shrink-0">Filter Category:</label>
           <select
             value={selectedCategory}
             onChange={e => setSelectedCategory(e.target.value)}
-            className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-1 focus:ring-blue-500"
+            className="flex-1 sm:flex-initial border border-gray-200 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-1 focus:ring-blue-500"
           >
             <option value="">All Categories</option>
             {categories.map(c => (
@@ -185,13 +185,13 @@ const ExpenseList = () => {
 
       {/* Record Expense Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex justify-between items-center px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
               <h2 className="text-sm font-bold text-gray-900">{editingExpense ? 'Edit Expense' : 'Record Operational Expense'}</h2>
               <button type="button" onClick={() => { setShowModal(false); resetForm(); }}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-3.5 text-xs">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1">
               <div>
                 <label className="block text-gray-600 font-medium mb-1">Expense Category *</label>
                 <select
@@ -219,7 +219,7 @@ const ExpenseList = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-gray-600 font-medium mb-1">Payment Mode</label>
                   <select

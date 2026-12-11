@@ -1,4 +1,7 @@
 import mongoose from 'mongoose';
+import './Category.js';
+import './Brand.js';
+import './Unit.js';
 
 const productSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true, index: true },

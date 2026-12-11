@@ -76,9 +76,9 @@ const SalesHistory = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <h1 className="text-2xl font-bold text-gray-800">Sales History</h1>
-        <Link to="/sales/new" className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+        <Link to="/sales/new" className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm">
           <Plus className="w-4 h-4 mr-2" /> New Sale
         </Link>
       </div>

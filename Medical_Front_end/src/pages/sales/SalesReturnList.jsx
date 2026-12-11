@@ -131,28 +131,28 @@ const SalesReturnList = () => {
 
       {/* Return Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
+            <div className="flex justify-between items-center px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
               <h2 className="text-sm font-bold text-gray-900">Create Sales Return</h2>
               <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
 
-            <form onSubmit={handleProcessReturn} className="p-6 space-y-4 text-xs overflow-y-auto flex-1">
+            <form onSubmit={handleProcessReturn} className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
               <div>
                 <label className="block text-gray-600 font-medium mb-1">Invoice Number to Return</label>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
                     value={invoiceNumber}
                     onChange={e => setInvoiceNumber(e.target.value)}
                     placeholder="e.g. INV-1"
-                    className="flex-1 px-3 py-1.5 border border-gray-200 rounded-lg"
+                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg"
                   />
                   <button
                     type="button"
                     onClick={searchInvoice}
-                    className="px-4 py-1.5 bg-gray-900 text-white rounded-lg font-semibold hover:bg-black"
+                    className="px-4 py-2 bg-gray-900 text-white rounded-lg font-semibold hover:bg-black"
                   >
                     Fetch Bill
                   </button>
@@ -171,8 +171,8 @@ const SalesReturnList = () => {
                   <p className="font-semibold text-gray-700">Select items to return & restore to stock:</p>
                   <div className="space-y-2 max-h-48 overflow-y-auto">
                     {returnItems.map((item, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-2.5 border border-gray-100 rounded-lg">
-                        <label className="flex items-center gap-2">
+                      <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 border border-gray-100 rounded-lg">
+                        <label className="flex items-center gap-2 min-w-0">
                           <input
                             type="checkbox"
                             checked={item.selected}
@@ -182,9 +182,9 @@ const SalesReturnList = () => {
                               setReturnItems(copy);
                             }}
                           />
-                          <span className="font-medium text-gray-800">{item.name}</span>
+                          <span className="font-medium text-gray-800 truncate">{item.name}</span>
                         </label>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between sm:justify-end gap-2 pl-6 sm:pl-0">
                           <span className="text-gray-400">Qty:</span>
                           <input
                             type="number"

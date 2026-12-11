@@ -123,7 +123,7 @@ const BusinessSetup = () => {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+        <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">General Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input label="Business Name" {...register('businessName', { required: 'Required' })} error={errors.businessName} />
@@ -212,28 +212,28 @@ const BusinessSetup = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+        <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Branding & Media</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            <div className="min-w-0">
               <label className="block text-sm font-medium text-gray-700 mb-2">Business Logo (Optional)</label>
               {existingLogo && (
                 <img src={`${API_BASE_URL}${existingLogo}`} alt="Logo" className="h-16 mb-2 object-contain" />
               )}
-              <input type="file" accept="image/*" {...register('logo')} className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+              <input type="file" accept="image/*" {...register('logo')} className="w-full max-w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-sm font-medium text-gray-700 mb-2">Authorized Signature (Optional)</label>
               {existingSignature && (
                 <img src={`${API_BASE_URL}${existingSignature}`} alt="Signature" className="h-16 mb-2 object-contain" />
               )}
-              <input type="file" accept="image/*" {...register('signature')} className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+              <input type="file" accept="image/*" {...register('signature')} className="w-full max-w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
             </div>
           </div>
         </div>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3">
           <button
             type="button"
             onClick={handleClearForm}

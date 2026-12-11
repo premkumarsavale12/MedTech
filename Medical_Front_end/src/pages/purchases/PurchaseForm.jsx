@@ -135,7 +135,7 @@ const PurchaseForm = () => {
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-12">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/purchases" className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-900 font-medium">
           <ArrowLeft className="w-4 h-4" /> Back to Purchases
         </Link>
@@ -310,7 +310,7 @@ const PurchaseForm = () => {
           {/* Payment Details */}
           <div className="space-y-3">
             <h3 className="font-bold text-gray-800 uppercase tracking-wider text-[11px]">Payment Recorded Now</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-gray-500 mb-1">Payment Mode</label>
                 <select
@@ -360,7 +360,7 @@ const PurchaseForm = () => {
         </div>
 
         {/* Submit */}
-        <div className="flex justify-end gap-3 pt-2">
+        <div className="flex flex-wrap justify-end gap-3 pt-2">
           <Link to="/purchases" className="px-5 py-2.5 border border-gray-200 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-50">
             Cancel
           </Link>

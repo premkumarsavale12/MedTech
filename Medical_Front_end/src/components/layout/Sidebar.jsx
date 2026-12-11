@@ -100,14 +100,14 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
       <aside
         className={[
           // Base styles
-          'fixed lg:relative z-40 lg:z-auto flex flex-col h-full bg-gray-950 text-gray-300 border-r border-gray-800 select-none transition-all duration-300 ease-in-out overflow-hidden',
+          'fixed inset-y-0 left-0 lg:relative z-40 lg:z-auto flex flex-col h-full bg-gray-950 text-gray-300 border-r border-gray-800 select-none transition-all duration-300 ease-in-out overflow-hidden',
           // Mobile: slide in/out
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-          // Desktop: collapsed = w-16, expanded = w-64
-          collapsed ? 'w-16' : 'w-64',
+          // Desktop: collapsed = w-16, expanded = w-64; Mobile drawer is always w-64
+          collapsed ? 'w-64 lg:w-16' : 'w-64',
         ].join(' ')}
       >
-        <div className="flex items-center h-16 px-3 border-b border-gray-800 shrink-0 overflow-hidden">
+        <div className="flex items-center h-14 lg:h-16 px-3 border-b border-gray-800 shrink-0 overflow-hidden gap-2">
           {/* App icon — always visible */}
           <div
             className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-base shrink-0 cursor-pointer"
@@ -117,16 +117,15 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
             {brandName.charAt(0) || 'M'}
           </div>
 
-          {!collapsed && (
-            <div className="ml-2 overflow-hidden">
-              <h1 className="text-sm font-bold text-white tracking-wide whitespace-nowrap">{brandName}</h1>
-              <p className="text-[10px] text-gray-400 font-medium whitespace-nowrap">Production Enterprise</p>
-            </div>
-          )}
+          <div className={`min-w-0 flex-1 overflow-hidden ${collapsed ? 'lg:hidden' : ''}`}>
+            <h1 className="text-sm font-bold text-white tracking-wide truncate">{brandName}</h1>
+            <p className="text-[10px] text-gray-400 font-medium truncate">Production Enterprise</p>
+          </div>
 
           <button
             onClick={onClose}
-            className={`ml-auto text-gray-400 hover:text-white lg:hidden ${collapsed ? 'hidden' : ''}`}
+            className="ml-auto p-1 text-gray-400 hover:text-white lg:hidden shrink-0"
+            aria-label="Close sidebar"
           >
             <X className="w-4 h-4" />
           </button>
@@ -135,13 +134,13 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
         <nav className="flex-1 py-3 space-y-4 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-800">
           {sections.map((section, idx) => (
             <div key={idx}>
-              {!collapsed && (
+              <div className={collapsed ? 'lg:hidden' : ''}>
                 <p className="px-4 text-[10px] font-bold text-gray-500 tracking-wider mb-1 uppercase">
                   {section.title}
                 </p>
-              )}
+              </div>
               {collapsed && (
-                <div className="border-t border-gray-800 my-1 mx-2" />
+                <div className="hidden lg:block border-t border-gray-800 my-1 mx-2" />
               )}
 
               <div className="space-y-0.5 px-2">
@@ -156,7 +155,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                       onClick={() => { if (window.innerWidth < 1024) onClose(); }}
                       className={({ isActive }) =>
                         `flex items-center rounded-lg transition-all duration-150 text-xs font-medium group
-                        ${collapsed ? 'justify-center px-0 py-2.5' : 'space-x-2.5 px-3 py-2'}
+                        ${collapsed ? 'space-x-2.5 px-3 py-2 lg:space-x-0 lg:justify-center lg:px-0 lg:py-2.5' : 'space-x-2.5 px-3 py-2'}
                         ${isActive
                           ? 'bg-blue-600 text-white shadow-sm font-semibold'
                           : 'text-gray-300 hover:bg-gray-800 hover:text-white'
@@ -164,7 +163,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                       }
                     >
                       <Icon className="w-4 h-4 shrink-0" />
-                      {!collapsed && <span className="truncate">{item.name}</span>}
+                      <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{item.name}</span>
                     </NavLink>
                   );
                 })}

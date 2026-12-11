@@ -87,13 +87,18 @@ export const getDashboardStats = async (req, res, next) => {
       .limit(5)
       .lean();
 
-    // 8. 6-Month Sales & Purchase Trend
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
-    sixMonthsAgo.setDate(1);
+    // 8. Current and previous calendar-year sales trend
+    const startOfPreviousYear = new Date(now.getFullYear() - 1, 0, 1, 0, 0, 0);
+    const startOfNextYear = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0);
 
     const monthlySalesTrend = await Sale.aggregate([
-      { $match: { businessId, status: 'active', invoiceDate: { $gte: sixMonthsAgo } } },
+      {
+        $match: {
+          businessId,
+          status: 'active',
+          invoiceDate: { $gte: startOfPreviousYear, $lt: startOfNextYear }
+        }
+      },
       {
         $group: {
           _id: { month: { $month: '$invoiceDate' }, year: { $year: '$invoiceDate' } },
@@ -104,9 +109,16 @@ export const getDashboardStats = async (req, res, next) => {
     ]);
 
     const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const chartData = monthlySalesTrend.map(m => ({
-      name: `${monthNames[m._id.month]}`,
-      sales: Math.round(m.sales)
+    const salesByYearAndMonth = new Map(
+      monthlySalesTrend.map(m => [
+        `${m._id.year}-${m._id.month}`,
+        Math.round(m.sales)
+      ])
+    );
+    const chartData = monthNames.slice(1).map((name, index) => ({
+      name,
+      previousSales: salesByYearAndMonth.get(`${now.getFullYear() - 1}-${index + 1}`) || 0,
+      sales: salesByYearAndMonth.get(`${now.getFullYear()}-${index + 1}`) || 0
     }));
 
     res.status(200).json(new ApiResponse(200, {
@@ -127,7 +139,9 @@ export const getDashboardStats = async (req, res, next) => {
       },
       recentSales,
       recentMovements,
-      chartData
+      chartData,
+      chartYear: now.getFullYear(),
+      previousChartYear: now.getFullYear() - 1
     }, 'Dashboard statistics loaded'));
   } catch (error) { next(error); }
 };

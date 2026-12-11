@@ -68,13 +68,13 @@ const GSTCompliance = () => {
       </div>
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100 bg-gray-50/50 flex flex-wrap justify-between items-center gap-2">
           <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider">Eligible Invoices</h2>
           <span className="text-xs text-gray-400">Showing recent 20 invoices</span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full min-w-[700px] text-xs text-left">
             <thead>
               <tr className="text-gray-400 border-b border-gray-100 bg-gray-50/30">
                 <th className="py-2.5 px-4">Invoice #</th>
@@ -122,7 +122,8 @@ const GSTCompliance = () => {
                     </td>
 
                     {/* Action buttons */}
-                    <td className="py-3 px-4 text-right space-x-1.5">
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex flex-wrap justify-end gap-1.5">
                       {!s.irn && (
                         <button
                           onClick={() => handleGenerateEInvoice(s)}
@@ -139,6 +140,7 @@ const GSTCompliance = () => {
                           Generate E-Way
                         </button>
                       )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -152,17 +154,17 @@ const GSTCompliance = () => {
 
       {/* E-Way Bill Modal */}
       {ewayModal && selectedSale && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-              <div>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center shrink-0">
+              <div className="min-w-0 pr-2">
                 <h2 className="text-sm font-bold text-gray-900">Generate E-Way Bill</h2>
-                <p className="text-xs text-gray-500">Invoice: {selectedSale.invoiceNumber} (₹{selectedSale.grandTotal})</p>
+                <p className="text-xs text-gray-500 truncate">Invoice: {selectedSale.invoiceNumber} (₹{selectedSale.grandTotal})</p>
               </div>
-              <button onClick={() => setEwayModal(false)}>✕</button>
+              <button onClick={() => setEwayModal(false)} className="shrink-0">✕</button>
             </div>
 
-            <form onSubmit={handleGenerateEWayBill} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleGenerateEWayBill} className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
               <div>
                 <label className="block text-gray-600 font-medium mb-1">Vehicle / Transport Registration # *</label>
                 <input

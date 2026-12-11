@@ -61,9 +61,9 @@ const StockHistory = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-800">Stock Movement History</h1>
-        <Link to="/inventory/products" className="text-blue-600 hover:text-blue-800">
+        <Link to="/inventory/products" className="text-sm text-blue-600 hover:text-blue-800">
           Back to Products
         </Link>
       </div>

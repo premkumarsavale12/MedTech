@@ -38,6 +38,8 @@ const Dashboard = () => {
   const recentSales = data?.recentSales || [];
   const recentMovements = data?.recentMovements || [];
   const chartData = data?.chartData || [];
+  const chartYear = data?.chartYear || new Date().getFullYear();
+  const previousChartYear = data?.previousChartYear || chartYear - 1;
 
   return (
     <div className="space-y-6 pb-8">
@@ -47,16 +49,16 @@ const Dashboard = () => {
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Business Overview</h1>
           <p className="text-xs text-gray-500 mt-0.5">Real-time enterprise billing, inventory, and ledger metrics</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Link
             to="/sales/new"
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
+            className="flex-1 sm:flex-initial justify-center flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
           >
             <ShoppingCart className="w-3.5 h-3.5" /> Fast POS
           </Link>
           <Link
             to="/purchases/new"
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-gray-900 hover:bg-black text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
+            className="flex-1 sm:flex-initial justify-center flex items-center gap-1.5 px-3.5 py-2 bg-gray-900 hover:bg-black text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
           >
             <PlusCircle className="w-3.5 h-3.5" /> Inward Purchase
           </Link>
@@ -171,7 +173,7 @@ const Dashboard = () => {
         <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-sm font-bold text-gray-800">Monthly Sales Trend</h2>
-            <span className="text-xs text-gray-400">Last 6 months</span>
+            <span className="text-xs text-gray-400">{previousChartYear} vs {chartYear}</span>
           </div>
           <div className="h-60">
             {chartData.length > 0 ? (
@@ -180,7 +182,13 @@ const Dashboard = () => {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} tickFormatter={(v) => `₹${v / 1000}k`} />
-                  <Tooltip formatter={(v) => [`₹${Number(v).toLocaleString('en-IN')}`, 'Sales']} />
+                  <Tooltip
+                    formatter={(value, name) => [
+                      formatINR(value),
+                      name === 'sales' ? `${chartYear} Sales` : `${previousChartYear} Sales`
+                    ]}
+                  />
+                  <Bar dataKey="previousSales" fill="#bfdbfe" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="sales" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -239,7 +247,7 @@ const Dashboard = () => {
             <Link to="/sales" className="text-xs text-blue-600 hover:underline">View All</Link>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full min-w-[440px] text-xs text-left">
               <thead>
                 <tr className="text-gray-400 border-b border-gray-100">
                   <th className="pb-2">Invoice #</th>
@@ -284,7 +292,7 @@ const Dashboard = () => {
             <Link to="/inventory/movements" className="text-xs text-blue-600 hover:underline">Ledger</Link>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full min-w-[440px] text-xs text-left">
               <thead>
                 <tr className="text-gray-400 border-b border-gray-100">
                   <th className="pb-2">Product</th>

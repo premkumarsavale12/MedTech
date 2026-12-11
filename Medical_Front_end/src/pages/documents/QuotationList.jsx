@@ -126,12 +126,12 @@ const QuotationList = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 bg-gray-100 p-1 rounded-xl w-fit text-xs font-medium">
+      <div className="flex flex-wrap gap-1.5 bg-gray-100 p-1 rounded-xl w-full sm:w-fit text-xs font-medium">
         {['QUOTATION', 'PURCHASE_ORDER', 'DELIVERY_CHALLAN'].map(type => (
           <button
             key={type}
             onClick={() => { setActiveTab(type); setPage(1); }}
-            className={`px-4 py-2 rounded-lg transition-all ${
+            className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg transition-all ${
               activeTab === type ? 'bg-white text-blue-600 font-bold shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
@@ -152,14 +152,14 @@ const QuotationList = () => {
 
       {/* Create Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
+            <div className="flex justify-between items-center px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
               <h2 className="text-sm font-bold text-gray-900">New {typeLabels[activeTab]}</h2>
               <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs overflow-y-auto flex-1">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
               <div>
                 <label className="block text-gray-600 font-medium mb-1">
                   {activeTab === 'PURCHASE_ORDER' ? 'Supplier Name *' : 'Customer Name *'}
@@ -184,14 +184,14 @@ const QuotationList = () => {
 
                 <div className="space-y-2">
                   {items.map((it, idx) => (
-                    <div key={idx} className="flex gap-2 items-center">
+                    <div key={idx} className="grid grid-cols-12 gap-2 items-center p-2 sm:p-0 border sm:border-0 border-gray-100 rounded-lg">
                       <input
                         type="text"
                         required
                         placeholder="Item name / description"
                         value={it.name}
                         onChange={e => updateItem(idx, 'name', e.target.value)}
-                        className="flex-1 px-3 py-1.5 border border-gray-200 rounded-lg text-xs"
+                        className="col-span-12 sm:col-span-5 px-3 py-1.5 border border-gray-200 rounded-lg text-xs"
                       />
                       <input
                         type="number"
@@ -199,7 +199,7 @@ const QuotationList = () => {
                         placeholder="Qty"
                         value={it.quantity}
                         onChange={e => updateItem(idx, 'quantity', e.target.value)}
-                        className="w-16 px-2 py-1.5 border border-gray-200 rounded-lg text-xs text-center"
+                        className="col-span-4 sm:col-span-2 px-2 py-1.5 border border-gray-200 rounded-lg text-xs text-center"
                       />
                       <input
                         type="number"
@@ -207,17 +207,17 @@ const QuotationList = () => {
                         placeholder="Rate"
                         value={it.rate}
                         onChange={e => updateItem(idx, 'rate', e.target.value)}
-                        className="w-24 px-2 py-1.5 border border-gray-200 rounded-lg text-xs text-right"
+                        className="col-span-4 sm:col-span-2 px-2 py-1.5 border border-gray-200 rounded-lg text-xs text-right"
                       />
                       <input
                         type="number"
                         placeholder="GST%"
                         value={it.gstRate}
                         onChange={e => updateItem(idx, 'gstRate', e.target.value)}
-                        className="w-14 px-2 py-1.5 border border-gray-200 rounded-lg text-xs text-center"
+                        className={`${items.length > 1 ? 'col-span-3 sm:col-span-2' : 'col-span-4 sm:col-span-3'} px-2 py-1.5 border border-gray-200 rounded-lg text-xs text-center`}
                       />
                       {items.length > 1 && (
-                        <button type="button" onClick={() => removeItemRow(idx)} className="text-red-400 hover:text-red-600 p-1">
+                        <button type="button" onClick={() => removeItemRow(idx)} className="col-span-1 flex justify-center text-red-400 hover:text-red-600 p-1">
                           <X className="w-4 h-4" />
                         </button>
                       )}

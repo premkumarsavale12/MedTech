@@ -21,29 +21,29 @@ const Profile = () => {
     <div className="max-w-3xl mx-auto space-y-6">
       <h1 className="text-2xl font-bold text-gray-800">My Profile</h1>
       
-      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+      <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm border border-gray-100">
         <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">User Information</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
+          <div className="min-w-0">
             <label className="block text-sm font-medium text-gray-500">Name</label>
-            <p className="mt-1 text-gray-900">{user?.name}</p>
+            <p className="mt-1 text-gray-900 break-words">{user?.name}</p>
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="block text-sm font-medium text-gray-500">Email</label>
-            <p className="mt-1 text-gray-900">{user?.email}</p>
+            <p className="mt-1 text-gray-900 break-all">{user?.email}</p>
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="block text-sm font-medium text-gray-500">Mobile</label>
             <p className="mt-1 text-gray-900">{user?.mobile}</p>
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="block text-sm font-medium text-gray-500">Role</label>
             <p className="mt-1 text-gray-900 capitalize">{user?.role}</p>
           </div>
         </div>
       </div>
 
-      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+      <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm border border-gray-100">
         <h2 className="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Change Password</h2>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 max-w-md">
           <Input

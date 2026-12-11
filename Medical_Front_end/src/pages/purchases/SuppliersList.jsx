@@ -225,15 +225,15 @@ const SuppliersList = () => {
 
       {/* Add Supplier Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex justify-between items-center px-4 sm:px-6 py-4 border-b border-gray-100 shrink-0">
               <h2 className="text-base font-bold text-gray-900">{editingSupplier ? 'Edit Supplier' : 'Add New Supplier'}</h2>
               <button type="button" onClick={() => { setShowModal(false); resetForm(); }}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
                   <label className="block text-gray-600 font-medium mb-1">Supplier / Vendor Name *</label>
                   <input
                     type="text"
@@ -243,7 +243,7 @@ const SuppliersList = () => {
                     className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-gray-600 font-medium mb-1">Company / Firm Name</label>
                   <input
                     type="text"
@@ -289,7 +289,7 @@ const SuppliersList = () => {
                     className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-gray-600 font-medium mb-1">Address</label>
                   <input
                     type="text"
@@ -323,19 +323,20 @@ const SuppliersList = () => {
 
       {/* Supplier Ledger Modal */}
       {ledgerSupplier && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[85vh] flex flex-col">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
-              <div>
-                <h2 className="text-sm font-bold text-gray-900">{ledgerSupplier.name} — Vendor Statement</h2>
+            <div className="flex justify-between items-center px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
+              <div className="min-w-0 pr-2">
+                <h2 className="text-sm font-bold text-gray-900 truncate">{ledgerSupplier.name} — Vendor Statement</h2>
                 <p className="text-xs text-rose-600 font-semibold">
                   Outstanding Payable: ₹{Number(ledgerSupplier.outstandingBalance || 0).toLocaleString('en-IN')}
                 </p>
               </div>
-              <button onClick={() => setLedgerSupplier(null)}><X className="w-5 h-5 text-gray-400" /></button>
+              <button onClick={() => setLedgerSupplier(null)} className="shrink-0"><X className="w-5 h-5 text-gray-400" /></button>
             </div>
             <div className="p-4 overflow-y-auto flex-1">
-              <table className="w-full text-xs text-left">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[540px] text-xs text-left">
                 <thead>
                   <tr className="text-gray-400 border-b border-gray-100">
                     <th className="pb-2">Date</th>
@@ -365,6 +366,7 @@ const SuppliersList = () => {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         </div>
