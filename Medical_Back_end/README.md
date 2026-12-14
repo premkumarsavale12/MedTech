@@ -18,6 +18,7 @@ Public invoice links include the tenant database name in their `tenant` query pa
 
 - A business owner can log in using the exact `medicalName` and the owner's password.
 - The existing email/password login remains supported.
+- Normal login uses an explicit `businessOwner` login mode. Email/password login resolves the owner account, verifies the account is not a super-admin, and loads its linked business database.
 - The login page accepts a medical name or Gmail address in one identifier field.
 - A `superAdmin` can log in with Gmail/password, open Business Setup, and select any existing business.
 - The login page has a **Super Admin Login** link. This dedicated mode accepts only a super-admin Gmail/password and redirects to Business Setup.

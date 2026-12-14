@@ -14,7 +14,7 @@ const Login = () => {
   const onSubmit = async (data) => {
     const loggedInUser = await login({
       ...data,
-      loginType: isSuperAdminLogin ? 'superAdmin' : undefined,
+      loginType: isSuperAdminLogin ? 'superAdmin' : 'businessOwner',
     });
     if (loggedInUser) {
       navigate(loggedInUser.role === 'superAdmin' ? '/settings/business' : '/');
