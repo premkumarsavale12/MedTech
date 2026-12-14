@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import { runWithTenantDatabase } from '../config/tenantModels.js';
 import AuditLog from '../models/AuditLog.js';
 import Brand from '../models/Brand.js';
 import Business from '../models/Business.js';
@@ -44,26 +45,33 @@ if (!mongoose.isValidObjectId(businessId) || !mongoose.isValidObjectId(userId)) 
   throw new Error('BUSINESS_ID and USER_ID must be valid MongoDB ObjectIds.');
 }
 
-const seedStaff = [
-  {
-    name: 'Aarav Patil',
-    email: 'aarav.patil@ganeshay.com',
-    mobile: '9000000101',
-    role: 'manager'
-  },
-  {
-    name: 'Sneha Kulkarni',
-    email: 'sneha.kulkarni@ganeshay.com',
-    mobile: '9000000102',
-    role: 'cashier'
-  },
-  {
-    name: 'Rohan Deshmukh',
-    email: 'rohan.deshmukh@ganeshay.com',
-    mobile: '9000000103',
-    role: 'accountant'
-  }
-];
+const buildSeedStaff = (businessId) => {
+  const businessHash = Number.parseInt(businessId.slice(-8), 16) % 100000000;
+  const suffix = businessId.slice(-6);
+  const mobile = (index) =>
+    `91${String((businessHash + index) % 100000000).padStart(8, '0')}`;
+
+  return [
+    {
+      name: 'Aarav Patil',
+      email: `aarav.patil.${suffix}@ganeshay.com`,
+      mobile: mobile(1),
+      role: 'manager'
+    },
+    {
+      name: 'Sneha Kulkarni',
+      email: `sneha.kulkarni.${suffix}@ganeshay.com`,
+      mobile: mobile(2),
+      role: 'cashier'
+    },
+    {
+      name: 'Rohan Deshmukh',
+      email: `rohan.deshmukh.${suffix}@ganeshay.com`,
+      mobile: mobile(3),
+      role: 'accountant'
+    }
+  ];
+};
 
 const categoryNames = ['Tablets', 'Capsules', 'Syrups', 'Wellness', 'Medical Supplies'];
 const brandNames = ['Cipla', 'Sun Pharma', 'Abbott', 'Himalaya', 'HealthCare'];
@@ -101,7 +109,6 @@ const customerNames = [
 ];
 
 const monthlySales = {
-  2025: [25000, 28000, 31000, 30000, 34000, 36000, 39000, 42000, 41000, 46000, 50000, 54000],
   2026: [32000, 38000, 45000, 42000, 51000, 47000, 56000, 62000, 59000, 68000, 73000, 81000]
 };
 
@@ -114,7 +121,11 @@ const upsert = async (model, filter, update) =>
   });
 
 const buildSale = (businessObjectId, creatorId, amount, month, year, customerName) => {
-  const invoiceDate = new Date(Date.UTC(year, month - 1, 15, 10, 0, 0));
+  const now = new Date();
+  const isCurrentMonth =
+    year === now.getUTCFullYear() && month - 1 === now.getUTCMonth();
+  const invoiceDay = isCurrentMonth ? now.getUTCDate() : 15;
+  const invoiceDate = new Date(Date.UTC(year, month - 1, invoiceDay, 10, 0, 0));
   const itemId = new mongoose.Types.ObjectId();
   return {
     businessId: businessObjectId,
@@ -172,7 +183,9 @@ const seedDemoData = async () => {
 
   await mongoose.connect(process.env.MONGO_URI);
 
-  const business = await Business.findById(businessId).select('_id businessName ownerId').lean();
+  const business = await Business.findById(businessId)
+    .select('_id businessName ownerId databaseName')
+    .lean();
   if (!business) throw new Error(`Business ${businessId} was not found.`);
 
   const owner = await User.findById(userId).select('_id name businessId').lean();
@@ -180,27 +193,31 @@ const seedDemoData = async () => {
   if (String(owner.businessId) !== String(businessId)) {
     throw new Error(`User ${userId} does not belong to business ${businessId}.`);
   }
-
-  const staff = [];
-  for (const seedUser of seedStaff) {
-    let current = await User.findOne({ email: seedUser.email });
-    if (!current) {
-      current = await User.create({
-        ...seedUser,
-        password: 'Ganeshay@123',
-        businessId,
-        status: 'active'
-      });
-    } else {
-      current.name = seedUser.name;
-      current.mobile = seedUser.mobile;
-      current.role = seedUser.role;
-      current.businessId = business._id;
-      current.status = 'active';
-      await current.save({ validateBeforeSave: false });
-    }
-    staff.push(current);
+  if (!business.databaseName) {
+    throw new Error(`Business ${businessId} does not have a tenant database.`);
   }
+
+  await runWithTenantDatabase(business.databaseName, async () => {
+    const staff = [];
+    for (const seedUser of buildSeedStaff(businessId)) {
+      let current = await User.findOne({ email: seedUser.email });
+      if (!current) {
+        current = await User.create({
+          ...seedUser,
+          password: 'Ganeshay@123',
+          businessId,
+          status: 'active'
+        });
+      } else {
+        current.name = seedUser.name;
+        current.mobile = seedUser.mobile;
+        current.role = seedUser.role;
+        current.businessId = business._id;
+        current.status = 'active';
+        await current.save({ validateBeforeSave: false });
+      }
+      staff.push(current);
+    }
 
   const categories = new Map();
   for (const name of categoryNames) {
@@ -421,11 +438,11 @@ const seedDemoData = async () => {
     {
       businessId,
       returnNumber: 'GSRET-2026-001',
-      saleId: sales[12]._id,
-      invoiceNumber: sales[12].invoiceNumber,
+      saleId: sales[1]._id,
+      invoiceNumber: sales[1].invoiceNumber,
       returnDate: new Date(Date.UTC(2026, 1, 20)),
-      customerId: sales[12].customerId,
-      customerName: sales[12].customerName,
+      customerId: sales[1].customerId,
+      customerName: sales[1].customerName,
       items: [{
         productId: products[0]._id,
         name: 'Paracetamol 500mg Tablet',
@@ -509,8 +526,8 @@ const seedDemoData = async () => {
       paymentNumber: 'GSPAY-2026-001',
       type: 'RECEIPT',
       partyType: 'Customer',
-      partyId: sales[12].customerId,
-      partyName: sales[12].customerName,
+      partyId: sales[0].customerId,
+      partyName: sales[0].customerName,
       amount: 15000,
       paymentMode: 'upi',
       referenceNumber: 'UPI-GS-001',
@@ -543,8 +560,8 @@ const seedDemoData = async () => {
       date: new Date(Date.UTC(2026, 4, 10)),
       validUntil: new Date(Date.UTC(2026, 5, 10)),
       partyType: 'Customer',
-      partyId: sales[16].customerId,
-      partyName: sales[16].customerName,
+      partyId: sales[4].customerId,
+      partyName: sales[4].customerName,
       items: [{
         productId: products[0]._id,
         name: products[0].name,
@@ -597,8 +614,8 @@ const seedDemoData = async () => {
       type: 'DELIVERY_CHALLAN',
       date: new Date(Date.UTC(2026, 6, 8)),
       partyType: 'Customer',
-      partyId: sales[18].customerId,
-      partyName: sales[18].customerName,
+      partyId: sales[6].customerId,
+      partyName: sales[6].customerName,
       items: [{
         productId: products[7]._id,
         name: products[7].name,
@@ -677,26 +694,26 @@ const seedDemoData = async () => {
     {
       businessId,
       partyType: 'Customer',
-      partyId: sales[12].customerId,
-      customerId: sales[12].customerId,
+      partyId: sales[0].customerId,
+      customerId: sales[0].customerId,
       type: 'INVOICE',
-      debit: sales[12].grandTotal,
+      debit: sales[0].grandTotal,
       credit: 0,
-      balance: sales[12].grandTotal,
-      referenceId: sales[12]._id,
+      balance: sales[0].grandTotal,
+      referenceId: sales[0]._id,
       referenceType: 'Sale',
-      referenceNumber: sales[12].invoiceNumber,
+      referenceNumber: sales[0].invoiceNumber,
       notes: 'Ganeshay demo seed: Customer invoice',
       createdBy: owner._id
     },
     {
       businessId,
       partyType: 'Customer',
-      partyId: sales[12].customerId,
-      customerId: sales[12].customerId,
+      partyId: sales[0].customerId,
+      customerId: sales[0].customerId,
       type: 'RECEIPT',
       debit: 0,
-      credit: sales[12].grandTotal,
+      credit: sales[0].grandTotal,
       balance: 0,
       referenceType: 'Payment',
       referenceNumber: 'GSPAY-2026-001',
@@ -739,9 +756,10 @@ const seedDemoData = async () => {
     );
   }
 
-  console.log(`Seeded realistic demo data for "${business.businessName}".`);
-  console.log(`Staff users: ${staff.map((member) => member.name).join(', ')}`);
-  console.log(`Products: ${products.length}, suppliers: ${suppliers.length}, sales: ${sales.length}`);
+    console.log(`Seeded realistic demo data for "${business.businessName}".`);
+    console.log(`Staff users: ${staff.map((member) => member.name).join(', ')}`);
+    console.log(`Products: ${products.length}, suppliers: ${suppliers.length}, sales: ${sales.length}`);
+  });
 };
 
 seedDemoData()
