@@ -5,10 +5,12 @@ import {
   createSalesReturn, getSalesReturns
 } from '../controllers/salesController.js';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
+import { requireTenant, requirePublicTenant } from '../middlewares/tenantMiddleware.js';
 
 const router = Router();
-router.get('/public/:id', getPublicSaleById);
+router.get('/public/:id', requirePublicTenant, getPublicSaleById);
 router.use(verifyJWT);
+router.use(requireTenant);
 
 router.get('/products/search', searchProductsForPOS);
 router.get('/held', getHeldInvoices);

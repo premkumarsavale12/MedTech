@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
 const godownSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true, index: true },
@@ -12,4 +13,6 @@ const godownSchema = new mongoose.Schema({
 
 godownSchema.index({ businessId: 1, name: 1 }, { unique: true });
 
-export default mongoose.model('Godown', godownSchema);
+const Godown = mongoose.model('Godown', godownSchema);
+registerTenantModel('Godown', Godown.schema);
+export default createTenantModelProxy('Godown', Godown);

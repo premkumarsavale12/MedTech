@@ -9,7 +9,8 @@
     "start": "node server.js",
     "test": "node --test",
     "check": "node scripts/checkSyntax.js",
-    "seed:demo": "node scripts/seedDemoData.js"
+    "seed:demo": "node scripts/seedDemoData.js",
+    "reset:data": "node scripts/resetProjectData.js"
   },
   "keywords": [
     "medical",

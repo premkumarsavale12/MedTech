@@ -5,6 +5,7 @@ import {
   getStockValuation 
 } from '../controllers/inventoryController.js';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
+import { requireTenant } from '../middlewares/tenantMiddleware.js';
 import {
   allocateStock,
   createGodown,
@@ -20,6 +21,7 @@ import {
 const router = Router();
 
 router.use(verifyJWT);
+router.use(requireTenant);
 
 router.post('/adjust', manualStockAdjustment);
 router.get('/history', getStockHistory);

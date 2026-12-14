@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
 const stockMovementSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true, index: true },
@@ -27,4 +28,6 @@ const stockMovementSchema = new mongoose.Schema({
   
 }, { timestamps: true });
 
-export default mongoose.model('StockMovement', stockMovementSchema);
+const StockMovement = mongoose.model('StockMovement', stockMovementSchema);
+registerTenantModel('StockMovement', StockMovement.schema);
+export default createTenantModelProxy('StockMovement', StockMovement);

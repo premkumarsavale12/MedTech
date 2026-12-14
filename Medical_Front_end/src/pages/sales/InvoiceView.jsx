@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import api from '../../utils/axios';
+import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { Printer, ArrowLeft, XCircle, Pencil } from 'lucide-react';
@@ -8,6 +9,8 @@ import { Printer, ArrowLeft, XCircle, Pencil } from 'lucide-react';
 const InvoiceView = ({ publicView = false }) => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
   const printRef = useRef();
   const [sale, setSale] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,13 +19,19 @@ const InvoiceView = ({ publicView = false }) => {
   useEffect(() => {
     const fetchSale = async () => {
       try {
-        const res = await api.get(`/sales/${publicView ? 'public/' : ''}${id}`);
+        const tenantDatabaseName = publicView
+          ? new URLSearchParams(location.search).get('tenant')
+          : user?.tenantDatabaseName;
+        const config = publicView && tenantDatabaseName
+          ? { params: { tenant: tenantDatabaseName } }
+          : undefined;
+        const res = await api.get(`/sales/${publicView ? 'public/' : ''}${id}`, config);
         setSale(res.data.sale);
       } catch { navigate('/sales'); }
       finally { setLoading(false); }
     };
     fetchSale();
-  }, [id, navigate, publicView]);
+  }, [id, location.search, navigate, publicView, user?.tenantDatabaseName]);
 
   const handlePrint = () => window.print();
 
@@ -41,7 +50,10 @@ const InvoiceView = ({ publicView = false }) => {
   if (!sale) return null;
 
   const isCancelled = sale.status === 'cancelled';
-  const qrValue = `${window.location.origin}/public/sales/${sale._id}`;
+  const tenantDatabaseName = publicView
+    ? new URLSearchParams(location.search).get('tenant')
+    : user?.tenantDatabaseName;
+  const qrValue = `${window.location.origin}/public/sales/${sale._id}${tenantDatabaseName ? `?tenant=${encodeURIComponent(tenantDatabaseName)}` : ''}`;
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">

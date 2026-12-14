@@ -16,7 +16,11 @@ export const AuthProvider = ({ children }) => {
       if (token) {
         try {
           const res = await axios.get('/auth/profile');
-          setUser(res.data.user);
+          setUser({
+            ...res.data.user,
+            tenantDatabaseName: res.data.tenantDatabaseName,
+            activeBusinessId: res.data.activeBusinessId,
+          });
         } catch (error) {
           localStorage.removeItem('token');
           setUser(null);
@@ -32,11 +36,47 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await axios.post('/auth/login', credentials);
       localStorage.setItem('token', res.data.token);
-      setUser(res.data.user);
+      setUser({
+        ...res.data.user,
+        tenantDatabaseName: res.data.tenantDatabaseName,
+        activeBusinessId: res.data.activeBusinessId,
+      });
+      toast.success(res.message);
+      return res.data.user;
+    } catch (error) {
+      // Error is handled by axios interceptor
+      return false;
+    }
+  };
+
+  const switchBusiness = async (businessId) => {
+    try {
+      const res = await axios.post('/business/select', { businessId });
+      localStorage.setItem('token', res.data.token);
+      setUser({
+        ...res.data.user,
+        tenantDatabaseName: res.data.tenantDatabaseName,
+        activeBusinessId: res.data.activeBusinessId,
+      });
+      toast.success(res.message);
+      return res.data.business;
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const deleteBusiness = async (businessId) => {
+    try {
+      const res = await axios.delete(`/business/${businessId}`);
+      localStorage.setItem('token', res.data.token);
+      setUser({
+        ...res.data.user,
+        tenantDatabaseName: res.data.tenantDatabaseName,
+        activeBusinessId: res.data.activeBusinessId,
+      });
       toast.success(res.message);
       return true;
     } catch (error) {
-      // Error is handled by axios interceptor
       return false;
     }
   };
@@ -64,7 +104,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, changePassword }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, changePassword, switchBusiness, deleteBusiness }}>
       {!loading && children}
     </AuthContext.Provider>
   );

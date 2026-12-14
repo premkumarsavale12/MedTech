@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
 const expenseSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true, index: true },
@@ -20,4 +21,6 @@ const expenseSchema = new mongoose.Schema({
 
 expenseSchema.index({ businessId: 1, date: -1 });
 
-export default mongoose.model('Expense', expenseSchema);
+const Expense = mongoose.model('Expense', expenseSchema);
+registerTenantModel('Expense', Expense.schema);
+export default createTenantModelProxy('Expense', Expense);

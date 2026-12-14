@@ -1,5 +1,6 @@
 import { processPayment } from '../services/paymentService.js';
 import Payment from '../models/Payment.js';
+import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 
@@ -31,7 +32,7 @@ export const getPayments = async (req, res, next) => {
     if (mode) query.paymentMode = mode;
 
     const payments = await Payment.find(query)
-      .populate('createdBy', 'name')
+      .populate({ path: 'createdBy', select: 'name', model: User })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ createdAt: -1 });

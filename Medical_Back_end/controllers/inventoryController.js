@@ -3,6 +3,7 @@ import StockMovement from '../models/StockMovement.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import Product from '../models/Product.js';
+import User from '../models/User.js';
 
 // Adjust Stock Manually
 export const manualStockAdjustment = async (req, res, next) => {
@@ -43,7 +44,7 @@ export const getStockHistory = async (req, res, next) => {
 
     const movements = await StockMovement.find(query)
       .populate('productId', 'name sku')
-      .populate('performedBy', 'name')
+      .populate({ path: 'performedBy', select: 'name', model: User })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ createdAt: -1 });

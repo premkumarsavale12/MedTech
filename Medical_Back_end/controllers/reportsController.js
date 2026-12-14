@@ -4,6 +4,7 @@ import PurchaseReturn from '../models/PurchaseReturn.js';
 import Expense from '../models/Expense.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
+import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import mongoose from 'mongoose';
@@ -619,7 +620,7 @@ export const stockMovementReport = async (req, res, next) => {
 
     const data = await StockMovement.find(matchStage)
       .populate('productId', 'name sku')
-      .populate('performedBy', 'name')
+      .populate({ path: 'performedBy', select: 'name', model: User })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ createdAt: -1 })

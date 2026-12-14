@@ -5,6 +5,7 @@ import {
 import Purchase from '../models/Purchase.js';
 import PurchaseReturn from '../models/PurchaseReturn.js';
 import Business from '../models/Business.js';
+import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 
@@ -55,7 +56,7 @@ export const getPurchases = async (req, res, next) => {
 
     const purchases = await Purchase.find(query)
       .populate('supplierId', 'name mobile')
-      .populate('createdBy', 'name')
+      .populate({ path: 'createdBy', select: 'name', model: User })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ createdAt: -1 });
@@ -77,7 +78,7 @@ export const getPurchaseById = async (req, res, next) => {
     const businessId = req.user.businessId;
     const purchase = await Purchase.findOne({ _id: id, businessId })
       .populate('supplierId', 'name mobile email address gstin')
-      .populate('createdBy', 'name');
+      .populate({ path: 'createdBy', select: 'name', model: User });
 
     if (!purchase) throw new ApiError(404, 'Purchase not found');
     res.status(200).json(new ApiResponse(200, { purchase }, 'Purchase retrieved'));
@@ -127,7 +128,7 @@ export const getPurchaseReturns = async (req, res, next) => {
 
     const returns = await PurchaseReturn.find({ businessId })
       .populate('supplierId', 'name')
-      .populate('createdBy', 'name')
+      .populate({ path: 'createdBy', select: 'name', model: User })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ createdAt: -1 });

@@ -10,10 +10,12 @@ import {
   importProductsCsv
 } from '../controllers/productController.js';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
+import { requireTenant } from '../middlewares/tenantMiddleware.js';
 import { csvUpload } from '../middlewares/uploadMiddleware.js';
 
 const router = Router();
 router.use(verifyJWT);
+router.use(requireTenant);
 router.get('/export/csv', exportProductsCsv);
 router.get('/template/csv', downloadProductTemplate);
 router.post('/import/csv', csvUpload.single('file'), importProductsCsv);

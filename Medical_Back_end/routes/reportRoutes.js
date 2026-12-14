@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
+import { requireTenant } from '../middlewares/tenantMiddleware.js';
 import {
   dailySalesReport,
   monthlySalesReport,
@@ -28,6 +29,7 @@ import {
 
 const router = Router();
 router.use(verifyJWT);
+router.use(requireTenant);
 
 // Sales Reports
 router.get('/sales/daily', dailySalesReport);

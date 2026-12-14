@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
 const notificationSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true, index: true },
@@ -14,4 +15,6 @@ const notificationSchema = new mongoose.Schema({
 notificationSchema.index({ userId: 1, notificationKey: 1 }, { unique: true });
 notificationSchema.index({ userId: 1, isRead: 1, createdAt: -1 });
 
-export default mongoose.model('Notification', notificationSchema);
+const Notification = mongoose.model('Notification', notificationSchema);
+registerTenantModel('Notification', Notification.schema);
+export default createTenantModelProxy('Notification', Notification);

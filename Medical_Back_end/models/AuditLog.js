@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
 const auditLogSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true, index: true },
@@ -12,4 +13,6 @@ const auditLogSchema = new mongoose.Schema({
 
 auditLogSchema.index({ businessId: 1, createdAt: -1 });
 
-export default mongoose.model('AuditLog', auditLogSchema);
+const AuditLog = mongoose.model('AuditLog', auditLogSchema);
+registerTenantModel('AuditLog', AuditLog.schema);
+export default createTenantModelProxy('AuditLog', AuditLog);

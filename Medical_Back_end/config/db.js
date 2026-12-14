@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
+import crypto from 'node:crypto';
+import { getTenantConnection } from './tenantModels.js';
 
 dotenv.config();
 
@@ -22,7 +24,7 @@ export const generateTenantDatabaseName = (medicalName) => {
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '') || 'medical';
 
-  const suffix = Date.now().toString().slice(-6);
+  const suffix = crypto.randomBytes(3).toString('hex');
   return `${baseName}_${suffix}`;
 };
 
@@ -32,21 +34,27 @@ export const ensureTenantDatabase = async (medicalName) => {
   }
 
   const databaseName = generateTenantDatabaseName(medicalName);
-  const defaultDbName = getDefaultDatabaseName();
-  const currentDbName = mongoose.connection.name || defaultDbName;
-
   const adminDb = mongoose.connection.db.admin();
   const { databases } = await adminDb.listDatabases();
 
   if (!databases.some((db) => db.name === databaseName)) {
-    mongoose.connection.useDb(databaseName);
-    await mongoose.connection.db.collection('tenant_init').insertOne({
+    const tenantConnection = getTenantConnection(databaseName);
+    await tenantConnection.db.collection('tenant_init').insertOne({
       initializedAt: new Date(),
       type: 'tenant-bootstrap',
     });
   }
 
-  mongoose.connection.useDb(currentDbName);
+  return databaseName;
+};
+
+export const ensureBusinessTenantDatabase = async (business) => {
+  if (business.databaseName) return business.databaseName;
+
+  const medicalName = business.medicalName || business.businessName;
+  const databaseName = await ensureTenantDatabase(medicalName);
+  await business.updateOne({ $set: { databaseName } });
+  business.databaseName = databaseName;
   return databaseName;
 };
 

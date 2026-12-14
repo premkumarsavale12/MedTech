@@ -1,6 +1,8 @@
 import jwt from 'jsonwebtoken';
 import { ApiError } from '../utils/apiError.js';
 import User from '../models/User.js';
+import Business from '../models/Business.js';
+import { ensureBusinessTenantDatabase } from '../config/db.js';
 
 export const verifyJWT = async (req, res, next) => {
   try {
@@ -28,6 +30,21 @@ export const verifyJWT = async (req, res, next) => {
 
     if (decodedToken.sessionVersion !== user.sessionVersion) {
       throw new ApiError(401, 'Session expired. Please log in again.');
+    }
+
+    const activeBusinessId = user.role === 'superAdmin'
+      ? (decodedToken.businessId || null)
+      : user.businessId;
+
+    if (activeBusinessId) {
+      const business = await Business.findById(activeBusinessId)
+        .select('databaseName medicalName businessName');
+      if (!business) {
+        throw new ApiError(403, 'Business linked to this user no longer exists');
+      }
+      req.tenantDatabaseName = await ensureBusinessTenantDatabase(business);
+      req.activeBusinessId = activeBusinessId;
+      user.businessId = activeBusinessId;
     }
 
     req.user = user;

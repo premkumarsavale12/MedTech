@@ -1,13 +1,16 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import User from '../models/User.js';
+import Business from '../models/Business.js';
+import { ensureBusinessTenantDatabase } from '../config/db.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 
-const generateToken = (user) => {
+export const generateToken = (user, businessId = user.businessId) => {
   return jwt.sign({
     id: user._id,
     sessionVersion: user.sessionVersion,
+    businessId: businessId || null,
   }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '2d',
   });
@@ -51,16 +54,37 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { identifier, email, medicalName, loginType, password } = req.body;
+    const loginIdentifier = (identifier || email || '').trim();
+    const isSuperAdminLogin = loginType === 'superAdmin';
 
-    if (!email || !password) {
-      throw new ApiError(400, 'Please provide email and password');
+    if (!loginIdentifier || !password) {
+      throw new ApiError(400, 'Please provide medical name or Gmail and password');
     }
 
-    // Check for user
-    const user = await User.findOne({ email }).select('+password +sessionVersion');
+    let user;
+    if (!isSuperAdminLogin && (medicalName || !loginIdentifier.includes('@'))) {
+      const businessName = (medicalName || loginIdentifier).trim();
+      const business = await Business.findOne({
+        medicalName: { $regex: `^${businessName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+      }).select('_id ownerId');
+
+      if (!business) {
+        throw new ApiError(401, 'Invalid credentials');
+      }
+
+      user = await User.findById(business.ownerId).select('+password +sessionVersion');
+    } else {
+      user = await User.findOne({ email: loginIdentifier.toLowerCase() })
+        .select('+password +sessionVersion');
+    }
+
     if (!user) {
       throw new ApiError(401, 'Invalid credentials');
+    }
+
+    if (isSuperAdminLogin && user.role !== 'superAdmin') {
+      throw new ApiError(403, 'This login is only for super administrators');
     }
 
     // Check if user is active
@@ -78,11 +102,24 @@ export const login = async (req, res, next) => {
     user.sessionVersion += 1;
     await user.save({ validateBeforeSave: false });
 
-    const token = generateToken(user);
+    const activeBusinessId = user.businessId || null;
+    const token = generateToken(user, activeBusinessId);
+    const business = user.businessId
+      ? await Business.findById(user.businessId)
+        .select('databaseName medicalName businessName')
+      : null;
+    const tenantDatabaseName = business
+      ? await ensureBusinessTenantDatabase(business)
+      : '';
     user.password = undefined;
 
     res.status(200).json(
-      new ApiResponse(200, { user, token }, 'Login successful')
+      new ApiResponse(200, {
+        user,
+        token,
+        tenantDatabaseName,
+        activeBusinessId,
+      }, 'Login successful')
     );
   } catch (error) {
     next(error);
@@ -104,7 +141,11 @@ export const getProfile = async (req, res, next) => {
     if (!user) {
       throw new ApiError(404, 'User not found');
     }
-    res.status(200).json(new ApiResponse(200, { user }, 'Profile retrieved successfully'));
+    res.status(200).json(new ApiResponse(200, {
+      user,
+      tenantDatabaseName: req.tenantDatabaseName || '',
+      activeBusinessId: req.activeBusinessId || null,
+    }, 'Profile retrieved successfully'));
   } catch (error) {
     next(error);
   }
