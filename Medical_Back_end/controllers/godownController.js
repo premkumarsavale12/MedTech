@@ -2,6 +2,7 @@ import Godown from '../models/Godown.js';
 import GodownStock from '../models/GodownStock.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
+import User from '../models/User.js';
 import { ApiError } from '../utils/apiError.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { validateObjectId } from '../utils/godownStockValidation.js';
@@ -185,7 +186,7 @@ export const listTransfers = async (req, res, next) => {
       StockMovement.find(query)
         .populate('productId', 'name sku')
         .populate('sourceGodownId destinationGodownId', 'name')
-        .populate('performedBy', 'name')
+        .populate({ path: 'performedBy', select: 'name', model: User })
         .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
       StockMovement.countDocuments(query)
     ]);

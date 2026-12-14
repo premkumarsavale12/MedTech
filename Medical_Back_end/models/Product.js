@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 import './Category.js';
 import './Brand.js';
 import './Unit.js';
@@ -48,4 +49,6 @@ const productSchema = new mongoose.Schema({
 // Ensure SKU is unique per business
 productSchema.index({ businessId: 1, sku: 1 }, { unique: true });
 
-export default mongoose.model('Product', productSchema);
+const Product = mongoose.model('Product', productSchema);
+registerTenantModel('Product', Product.schema);
+export default createTenantModelProxy('Product', Product);

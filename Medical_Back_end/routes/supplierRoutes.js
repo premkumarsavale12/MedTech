@@ -4,9 +4,11 @@ import {
   updateSupplier, deleteSupplier, getSupplierLedger
 } from '../controllers/supplierController.js';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
+import { requireTenant } from '../middlewares/tenantMiddleware.js';
 
 const router = Router();
 router.use(verifyJWT);
+router.use(requireTenant);
 
 router.post('/', createSupplier);
 router.get('/', getSuppliers);

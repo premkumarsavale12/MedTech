@@ -15,6 +15,14 @@ const ProtectedRoute = ({ allowedRoles = [] }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  if (
+    user.role === 'superAdmin'
+    && !user.activeBusinessId
+    && location.pathname !== '/settings/business'
+  ) {
+    return <Navigate to="/settings/business" replace />;
+  }
+
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
     return <Navigate to="/unauthorized" replace />;
   }

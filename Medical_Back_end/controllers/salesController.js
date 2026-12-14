@@ -2,6 +2,7 @@ import { processSale, updateSale as updateSaleService } from '../services/salesS
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import Business from '../models/Business.js';
+import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import mongoose from 'mongoose';
@@ -24,7 +25,7 @@ export const createSale = async (req, res, next) => {
     });
 
     const populatedSale = await Sale.findById(sale._id)
-      .populate('createdBy', 'name');
+      .populate({ path: 'createdBy', select: 'name', model: User });
 
     const baseUrl = `${req.protocol || 'http'}://${req.get('host') || 'localhost:5173'}`;
     const qrValue = `${baseUrl}/sales/${sale._id}`;
@@ -47,7 +48,8 @@ export const updateSale = async (req, res, next) => {
       cartData: req.body
     });
 
-    const populatedSale = await Sale.findById(sale._id).populate('createdBy', 'name');
+    const populatedSale = await Sale.findById(sale._id)
+      .populate({ path: 'createdBy', select: 'name', model: User });
     res.status(200).json(new ApiResponse(200, { sale: populatedSale }, `Invoice ${sale.invoiceNumber} updated successfully`));
   } catch (error) {
     next(error);
@@ -82,7 +84,7 @@ export const getSales = async (req, res, next) => {
     }
 
     const sales = await Sale.find(query)
-      .populate('createdBy', 'name')
+      .populate({ path: 'createdBy', select: 'name', model: User })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ createdAt: -1 });
@@ -106,7 +108,7 @@ export const getSaleById = async (req, res, next) => {
     const { id } = req.params;
     const businessId = req.user.businessId;
     const sale = await Sale.findOne({ _id: id, businessId })
-      .populate('createdBy', 'name');
+      .populate({ path: 'createdBy', select: 'name', model: User });
 
     if (!sale) throw new ApiError(404, 'Sale not found');
     res.status(200).json(new ApiResponse(200, { sale }, 'Sale retrieved'));
@@ -284,7 +286,7 @@ export const getSalesReturns = async (req, res, next) => {
     const { page = 1, limit = 15 } = req.query;
     const { default: SalesReturn } = await import('../models/SalesReturn.js');
     const returns = await SalesReturn.find({ businessId })
-      .populate('createdBy', 'name')
+      .populate({ path: 'createdBy', select: 'name', model: User })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ createdAt: -1 });

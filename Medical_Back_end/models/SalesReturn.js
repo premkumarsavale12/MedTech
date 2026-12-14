@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
 const stockAllocationSchema = new mongoose.Schema({
   godownId: { type: mongoose.Schema.Types.ObjectId, ref: 'Godown', default: null },
@@ -37,4 +38,6 @@ const salesReturnSchema = new mongoose.Schema({
 
 salesReturnSchema.index({ businessId: 1, returnNumber: 1 }, { unique: true });
 
-export default mongoose.model('SalesReturn', salesReturnSchema);
+const SalesReturn = mongoose.model('SalesReturn', salesReturnSchema);
+registerTenantModel('SalesReturn', SalesReturn.schema);
+export default createTenantModelProxy('SalesReturn', SalesReturn);

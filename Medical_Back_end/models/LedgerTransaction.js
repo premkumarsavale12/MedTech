@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
 const ledgerTransactionSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true, index: true },
@@ -37,4 +38,6 @@ ledgerTransactionSchema.index({ businessId: 1, customerId: 1, createdAt: -1 });
 ledgerTransactionSchema.index({ businessId: 1, supplierId: 1, createdAt: -1 });
 ledgerTransactionSchema.index({ businessId: 1, partyId: 1, createdAt: -1 });
 
-export default mongoose.model('LedgerTransaction', ledgerTransactionSchema);
+const LedgerTransaction = mongoose.model('LedgerTransaction', ledgerTransactionSchema);
+registerTenantModel('LedgerTransaction', LedgerTransaction.schema);
+export default createTenantModelProxy('LedgerTransaction', LedgerTransaction);

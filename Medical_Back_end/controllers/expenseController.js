@@ -1,6 +1,7 @@
 import Expense from '../models/Expense.js';
 import ExpenseCategory from '../models/ExpenseCategory.js';
 import Sequence from '../models/Sequence.js';
+import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 
@@ -47,7 +48,7 @@ export const getExpenses = async (req, res, next) => {
     }
 
     const expenses = await Expense.find(query)
-      .populate('createdBy', 'name')
+      .populate({ path: 'createdBy', select: 'name', model: User })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ date: -1 });

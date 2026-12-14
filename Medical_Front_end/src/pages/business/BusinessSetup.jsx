@@ -18,6 +18,7 @@ const emptyBusinessValues = {
   medicalName: '',
   ownerName: '',
   email: '',
+  password: '',
   mobile: '',
   businessType: '',
   address: '',
@@ -37,19 +38,34 @@ const emptyBusinessValues = {
 };
 
 const BusinessSetup = () => {
-  const { user } = useAuth();
+  const { user, switchBusiness, deleteBusiness } = useAuth();
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
     defaultValues: emptyBusinessValues
   });
   const [loading, setLoading] = useState(true);
   const [existingLogo, setExistingLogo] = useState(null);
   const [existingSignature, setExistingSignature] = useState(null);
+  const [businesses, setBusinesses] = useState([]);
+  const [selectedBusinessId, setSelectedBusinessId] = useState('');
 
   const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
+  const isCreatingNewBusiness = user?.role === 'superAdmin' && !selectedBusinessId;
 
   useEffect(() => {
-    const fetchBusiness = async () => {
+    const loadBusiness = async () => {
       try {
+        if (user?.role === 'superAdmin') {
+          const listResponse = await axios.get('/business/list');
+          setBusinesses(listResponse.data.businesses || []);
+          const activeBusinessId = user.activeBusinessId || '';
+          setSelectedBusinessId(activeBusinessId);
+          if (!activeBusinessId) {
+            reset(emptyBusinessValues);
+            setLoading(false);
+            return;
+          }
+        }
+
         const res = await axios.get('/business');
         if (res.data.business) {
           reset(res.data.business);
@@ -62,8 +78,25 @@ const BusinessSetup = () => {
         setLoading(false);
       }
     };
-    fetchBusiness();
-  }, [reset]);
+    loadBusiness();
+  }, [reset, user?.activeBusinessId, user?.role]);
+
+  const handleBusinessSelection = async (businessId) => {
+    setSelectedBusinessId(businessId);
+    if (!businessId) {
+      reset(emptyBusinessValues);
+      setExistingLogo(null);
+      setExistingSignature(null);
+      return;
+    }
+
+    const business = await switchBusiness(businessId);
+    if (business) {
+      reset(business);
+      setExistingLogo(business.logo);
+      setExistingSignature(business.signature);
+    }
+  };
 
   const handleClearForm = () => {
     reset(emptyBusinessValues);
@@ -72,9 +105,37 @@ const BusinessSetup = () => {
     toast.success('Form fields cleared');
   };
 
+  const handleDeleteBusiness = async () => {
+    if (!selectedBusinessId) return;
+
+    const businessName = businesses.find(
+      (business) => business._id === selectedBusinessId
+    )?.medicalName || 'this business';
+
+    if (!window.confirm(
+      `Delete ${businessName}? This permanently removes the business, its users, and all tenant data.`
+    )) {
+      return;
+    }
+
+    const deleted = await deleteBusiness(selectedBusinessId);
+    if (!deleted) return;
+
+    setBusinesses((current) =>
+      current.filter((business) => business._id !== selectedBusinessId)
+    );
+    setSelectedBusinessId('');
+    reset(emptyBusinessValues);
+    setExistingLogo(null);
+    setExistingSignature(null);
+  };
+
   const onSubmit = async (data) => {
     try {
       const formData = new FormData();
+      if (selectedBusinessId) {
+        formData.append('businessId', selectedBusinessId);
+      }
 
       // Append all text fields
       Object.keys(data).forEach(key => {
@@ -96,10 +157,14 @@ const BusinessSetup = () => {
       });
 
       toast.success(res.message);
-
-      reset(emptyBusinessValues);
-      setExistingLogo(null);
-      setExistingSignature(null);
+      const savedBusiness = res.data.business;
+      if (user?.role === 'superAdmin' && !selectedBusinessId) {
+        await switchBusiness(savedBusiness._id);
+        setSelectedBusinessId(savedBusiness._id);
+      }
+      reset(savedBusiness);
+      setExistingLogo(savedBusiness.logo || null);
+      setExistingSignature(savedBusiness.signature || null);
     } catch (error) {
     }
   };
@@ -120,6 +185,38 @@ const BusinessSetup = () => {
   return (
     <div className="max-w-4xl mx-auto pb-10">
       <h1 className="text-2xl font-bold text-gray-800 mb-6">Business Configuration</h1>
+
+      {user?.role === 'superAdmin' && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Active business
+          </label>
+          <select
+            value={selectedBusinessId}
+            onChange={(event) => handleBusinessSelection(event.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white"
+          >
+            <option value="">Create a new business</option>
+            {businesses.map((business) => (
+              <option key={business._id} value={business._id}>
+                {business.medicalName || business.businessName}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-gray-500 mt-2">
+            Select Ganeshay or Morya to access that business's data, or create a new business.
+          </p>
+          {selectedBusinessId && (
+            <button
+              type="button"
+              onClick={handleDeleteBusiness}
+              className="mt-3 px-4 py-2 rounded-md border border-red-300 bg-white text-red-700 text-sm font-medium hover:bg-red-50"
+            >
+              Delete selected business
+            </button>
+          )}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
 
@@ -153,6 +250,37 @@ const BusinessSetup = () => {
               ]}
             />
           </div>
+
+          {(isCreatingNewBusiness || selectedBusinessId) && (
+            <div className="mt-5 rounded-md border border-purple-200 bg-purple-50 p-4">
+              <h3 className="text-sm font-semibold text-purple-900">Business Owner Login</h3>
+              <p className="mt-1 text-xs text-purple-700">
+                {isCreatingNewBusiness
+                  ? 'This email and password will be used by the business owner to log in.'
+                  : 'Change the owner password here. Leave it blank to keep the current password.'}
+              </p>
+              <div className="mt-3 max-w-md">
+                <Input
+                  label={isCreatingNewBusiness
+                    ? 'Business Owner Password'
+                    : 'New Business Owner Password (Optional)'}
+                  type="password"
+                  placeholder="Enter at least 6 characters"
+                  autoComplete="new-password"
+                  {...register('password', {
+                    required: isCreatingNewBusiness
+                      ? 'Business owner password is required'
+                      : false,
+                    minLength: {
+                      value: 6,
+                      message: 'Password must be at least 6 characters'
+                    }
+                  })}
+                  error={errors.password}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Address */}
@@ -246,7 +374,9 @@ const BusinessSetup = () => {
             disabled={isSubmitting}
             className="px-6 py-2 bg-blue-600 text-white font-medium rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
           >
-            {isSubmitting ? 'Saving...' : 'Save Configuration'}
+            {isSubmitting
+              ? 'Saving...'
+              : selectedBusinessId ? 'Save Changes' : 'Create Business'}
           </button>
         </div>
       </form>

@@ -63,7 +63,8 @@ const AuthRoute = ({ children }) => {
 
   if (loading) return null;
   if (user) {
-    const fallback = location.state?.from?.pathname || '/';
+    const fallback = location.state?.from?.pathname
+      || (user.role === 'superAdmin' ? '/settings/business' : '/');
     return <Navigate to={fallback} replace />;
   }
 

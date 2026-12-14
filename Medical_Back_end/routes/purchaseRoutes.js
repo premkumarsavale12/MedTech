@@ -4,9 +4,11 @@ import {
   updatePurchase, cancelPurchase, createPurchaseReturn, getPurchaseReturns
 } from '../controllers/purchaseController.js';
 import { verifyJWT } from '../middlewares/authMiddleware.js';
+import { requireTenant } from '../middlewares/tenantMiddleware.js';
 
 const router = Router();
 router.use(verifyJWT);
+router.use(requireTenant);
 
 router.post('/returns', createPurchaseReturn);
 router.get('/returns', getPurchaseReturns);
