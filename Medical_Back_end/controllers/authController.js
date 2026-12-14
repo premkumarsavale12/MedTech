@@ -57,6 +57,7 @@ export const login = async (req, res, next) => {
     const { identifier, email, medicalName, loginType, password } = req.body;
     const loginIdentifier = (identifier || email || '').trim();
     const isSuperAdminLogin = loginType === 'superAdmin';
+    const isBusinessOwnerLogin = loginType === 'businessOwner';
 
     if (!loginIdentifier || !password) {
       throw new ApiError(400, 'Please provide medical name or Gmail and password');
@@ -85,6 +86,10 @@ export const login = async (req, res, next) => {
 
     if (isSuperAdminLogin && user.role !== 'superAdmin') {
       throw new ApiError(403, 'This login is only for super administrators');
+    }
+
+    if (isBusinessOwnerLogin && user.role === 'superAdmin') {
+      throw new ApiError(403, 'Use the Super Admin Login page');
     }
 
     // Check if user is active

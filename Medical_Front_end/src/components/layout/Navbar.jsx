@@ -28,7 +28,7 @@ const routeTitles = {
 };
 
 const Navbar = ({ onToggleSidebar }) => {
-  const { user, logout } = useAuth();
+  const { user, logout, switchBusiness } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -36,12 +36,28 @@ const Navbar = ({ onToggleSidebar }) => {
   const [notifications, setNotifications] = useState([]);
   const [notificationError, setNotificationError] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
+  const [businesses, setBusinesses] = useState([]);
   const dropdownRef = useRef(null);
   const notificationsRef = useRef(null);
 
   const pageTitle = routeTitles[location.pathname] || 'Medicare ERP';
 
+  const handleBusinessChange = async (businessId) => {
+    if (!businessId) return;
+    const business = await switchBusiness(businessId);
+    if (business) {
+      navigate('/');
+    }
+  };
+
   const loadNotifications = useCallback(async () => {
+    if (user?.role === 'superAdmin' && !user.activeBusinessId) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setNotificationError('');
+      return;
+    }
+
     try {
       const response = await api.get('/notifications', { params: { limit: 20 } });
       setNotifications(response.data.notifications || []);
@@ -50,7 +66,7 @@ const Navbar = ({ onToggleSidebar }) => {
     } catch {
       setNotificationError('Notifications could not be loaded.');
     }
-  }, []);
+  }, [user?.role, user?.activeBusinessId]);
 
   const handleLogout = async () => {
     setDropdownOpen(false);
@@ -96,10 +112,31 @@ const Navbar = ({ onToggleSidebar }) => {
 
   useEffect(() => {
     if (!user) return undefined;
+    if (user.role === 'superAdmin' && !user.activeBusinessId) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setNotificationError('');
+      return undefined;
+    }
     void loadNotifications();
     const timer = setInterval(() => void loadNotifications(), 60 * 1000);
     return () => clearInterval(timer);
   }, [loadNotifications, user]);
+
+  useEffect(() => {
+    if (user?.role !== 'superAdmin') return;
+
+    const loadBusinesses = async () => {
+      try {
+        const response = await api.get('/business/list');
+        setBusinesses(response.data.businesses || []);
+      } catch {
+        setBusinesses([]);
+      }
+    };
+
+    void loadBusinesses();
+  }, [user?.role, user?.activeBusinessId]);
 
   return (
     <header className="bg-white border-b border-gray-200 h-14 lg:h-16 flex items-center justify-between px-3 sm:px-6 shrink-0 z-20 shadow-sm">
@@ -121,6 +158,22 @@ const Navbar = ({ onToggleSidebar }) => {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {user?.role === 'superAdmin' && (
+          <select
+            value={user.activeBusinessId || ''}
+            onChange={(event) => void handleBusinessChange(event.target.value)}
+            aria-label="Active business"
+            className="w-32 max-w-52 rounded-lg border border-gray-300 bg-white px-2 py-2 text-xs font-medium text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:w-auto sm:px-3"
+          >
+            <option value="">Select business</option>
+            {businesses.map((business) => (
+              <option key={business._id} value={business._id}>
+                {business.medicalName || business.businessName}
+              </option>
+            ))}
+          </select>
+        )}
+
         <div className="relative" ref={notificationsRef}>
           <button
             onClick={() => setNotificationsOpen((open) => !open)}
