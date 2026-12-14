@@ -6,7 +6,7 @@ const paymentSchema = new mongoose.Schema({
   paymentNumber: { type: String, required: true },
   type: {
     type: String,
-    enum: ['RECEIPT', 'PAYMENT'], // RECEIPT = from customer, PAYMENT = to supplier
+    enum: ['RECEIPT', 'PAYMENT'], 
     required: true
   },
   partyType: {
@@ -26,7 +26,7 @@ const paymentSchema = new mongoose.Schema({
     enum: ['cash', 'upi', 'card', 'bank'],
     default: 'cash'
   },
-  referenceNumber: { type: String }, // Transaction ID, Cheque number, etc.
+  referenceNumber: { type: String },
   notes: { type: String },
   date: { type: Date, default: Date.now },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }

@@ -5,9 +5,6 @@ import Product from '../models/Product.js';
 import { ApiError } from '../utils/apiError.js';
 import { applyStockChangeAcrossGodowns, restoreGodownStock } from './godownStockService.js';
 
-/**
- * Atomically generates next invoice number for a business.
- */
 const getNextInvoiceNumber = async (businessId, prefix = 'INV-', session) => {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const seq = await Sequence.findOneAndUpdate(
@@ -35,10 +32,6 @@ const isInvoiceDuplicateError = (error) =>
     error?.message?.includes('invoiceNumber')
   );
 
-/**
- * Master sales transaction. All steps run inside a single MongoDB session.
- * If ANY step fails, the entire transaction rolls back.
- */
 export const processSale = async ({
   businessId,
   userId,
@@ -76,7 +69,6 @@ export const processSale = async ({
       if (!heldInvoice) throw new ApiError(404, 'Held invoice not found or already completed');
     }
 
-    // --- Step 1: Generate unique invoice number ---
     const invoiceNumber = await getNextInvoiceNumber(
       businessId,
       business.invoicePrefix || 'INV-',
@@ -155,7 +147,6 @@ export const processSale = async ({
     if (amountDue > 0 && amountPaid === 0) paymentStatus = 'credit';
     else if (amountDue > 0) paymentStatus = 'partial';
 
-    // --- Step 3: Create Sale document ---
     const [sale] = await Sale.create([{
       businessId,
       invoiceNumber,
@@ -187,7 +178,6 @@ export const processSale = async ({
       createdBy: userId
     }], { session });
 
-    // --- Step 4: Reduce stock and log StockMovement for each item ---
     for (let index = 0; index < saleItems.length; index += 1) {
       const item = saleItems[index];
       const stockChange = await applyStockChangeAcrossGodowns({
@@ -209,7 +199,6 @@ export const processSale = async ({
 
     if (heldInvoice) await heldInvoice.deleteOne({ session });
 
-    // Manual customer entry is used; no customer account module is required.
     await session.commitTransaction();
     session.endSession();
 

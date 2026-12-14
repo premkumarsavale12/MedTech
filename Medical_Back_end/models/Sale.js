@@ -14,8 +14,8 @@ const saleItemSchema = new mongoose.Schema({
   quantity: { type: Number, required: true },
   unit: { type: String, default: 'pcs' },
   mrp: { type: Number, default: 0 },
-  rate: { type: Number, required: true }, // Selling price at time of sale
-  discount: { type: Number, default: 0 }, // Item-level discount %
+  rate: { type: Number, required: true }, 
+  discount: { type: Number, default: 0 }, 
   discountAmount: { type: Number, default: 0 },
   taxableAmount: { type: Number, default: 0 },
   gstRate: { type: Number, default: 0 },
@@ -62,9 +62,9 @@ const saleSchema = new mongoose.Schema({
   items: [saleItemSchema],
 
   // Totals
-  subTotal: { type: Number, default: 0 },         // Sum of (qty * rate)
-  totalDiscount: { type: Number, default: 0 },     // Item discounts + invoice discount
-  invoiceDiscount: { type: Number, default: 0 },   // Invoice-level flat discount
+  subTotal: { type: Number, default: 0 },        
+  totalDiscount: { type: Number, default: 0 },     
+  invoiceDiscount: { type: Number, default: 0 }, 
   invoiceDiscountPercent: { type: Number, default: 0 },
   taxableAmount: { type: Number, default: 0 },
 

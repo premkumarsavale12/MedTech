@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
-// Atomic counter per business for sequential invoice numbers
 const sequenceSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true },
   sequenceName: { type: String, required: true }, // e.g. 'invoice'

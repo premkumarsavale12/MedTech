@@ -14,7 +14,7 @@ const supplierSchema = new mongoose.Schema({
   pincode: { type: String },
   gstin: { type: String, trim: true },
   pan: { type: String, trim: true },
-  outstandingBalance: { type: Number, default: 0 }, // Positive = We owe the supplier (Payable)
+  outstandingBalance: { type: Number, default: 0 },
   status: { type: String, enum: ['active', 'inactive'], default: 'active' }
 }, { timestamps: true });
 

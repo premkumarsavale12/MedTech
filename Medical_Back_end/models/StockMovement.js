@@ -11,7 +11,7 @@ const stockMovementSchema = new mongoose.Schema({
     required: true
   },
   
-  quantity: { type: Number, required: true }, // Can be positive or negative depending on context, usually absolute positive and we rely on 'type'
+  quantity: { type: Number, required: true },
   previousStock: { type: Number, required: true },
   newStock: { type: Number, required: true },
   

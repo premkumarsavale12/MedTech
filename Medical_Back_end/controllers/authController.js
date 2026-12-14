@@ -92,18 +92,15 @@ export const login = async (req, res, next) => {
       throw new ApiError(403, 'Use the Super Admin Login page');
     }
 
-    // Check if user is active
     if (user.status !== 'active') {
       throw new ApiError(403, 'Your account is disabled. Please contact support.');
     }
 
-    // Check if password matches
     const isMatch = await user.matchPassword(password);
     if (!isMatch) {
       throw new ApiError(401, 'Invalid credentials');
     }
 
-    // A successful login starts a new session and invalidates all older tokens.
     user.sessionVersion += 1;
     await user.save({ validateBeforeSave: false });
 
@@ -188,20 +185,16 @@ export const forgotPassword = async (req, res, next) => {
       throw new ApiError(404, 'There is no user with that email');
     }
 
-    // Generate token
     const resetToken = crypto.randomBytes(20).toString('hex');
 
-    // Hash token and set to resetPasswordToken field
     user.resetPasswordToken = crypto
       .createHash('sha256')
       .update(resetToken)
       .digest('hex');
 
-    // Set expire (10 minutes)
     user.resetPasswordExpire = Date.now() + 10 * 60 * 1000;
     await user.save({ validateBeforeSave: false });
 
-    // In a real app, send email here. For now, we return it for testing.
     res.status(200).json(
       new ApiResponse(200, { resetToken }, 'Password reset token generated. Check your email (or use this token).')
     );
@@ -213,7 +206,7 @@ export const forgotPassword = async (req, res, next) => {
 
 export const resetPassword = async (req, res, next) => {
   try {
-    // Get hashed token
+    
     const resetPasswordToken = crypto
       .createHash('sha256')
       .update(req.params.resettoken)
@@ -228,7 +221,6 @@ export const resetPassword = async (req, res, next) => {
       throw new ApiError(400, 'Invalid or expired token');
     }
 
-    // Set new password
     user.password = req.body.password;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;

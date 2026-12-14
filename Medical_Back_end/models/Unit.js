@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 import { createTenantModelProxy, registerTenantModel } from '../config/tenantModels.js';
 
 const unitSchema = new mongoose.Schema({
-  name: { type: String, required: true, trim: true }, // e.g. "Pieces", "Kg", "Box"
-  shortName: { type: String, required: true, trim: true }, // e.g. "pcs", "kg"
+  name: { type: String, required: true, trim: true }, 
+  shortName: { type: String, required: true, trim: true },
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true }
 }, { timestamps: true });
 

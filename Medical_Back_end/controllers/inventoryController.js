@@ -5,7 +5,6 @@ import { ApiError } from '../utils/apiError.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
 
-// Adjust Stock Manually
 export const manualStockAdjustment = async (req, res, next) => {
   try {
     const { productId, godownId, type, quantity, notes } = req.body; // type: 'ADJUSTMENT_ADD' or 'ADJUSTMENT_SUBTRACT'
@@ -33,7 +32,6 @@ export const manualStockAdjustment = async (req, res, next) => {
   }
 };
 
-// Get Stock History
 export const getStockHistory = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -62,7 +60,6 @@ export const getStockHistory = async (req, res, next) => {
   }
 };
 
-// Get Valuation
 export const getStockValuation = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;

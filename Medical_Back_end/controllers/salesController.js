@@ -8,7 +8,6 @@ import { ApiError } from '../utils/apiError.js';
 import mongoose from 'mongoose';
 import { restoreGodownStock } from '../services/godownStockService.js';
 
-// Create Sale
 export const createSale = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -38,7 +37,6 @@ export const createSale = async (req, res, next) => {
   }
 };
 
-// Update an active sale and reconcile its stock transactionally.
 export const updateSale = async (req, res, next) => {
   try {
     const sale = await updateSaleService({
@@ -56,7 +54,7 @@ export const updateSale = async (req, res, next) => {
   }
 };
 
-// Get all sales with search & pagination
+
 export const getSales = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -102,7 +100,6 @@ export const getSales = async (req, res, next) => {
   }
 };
 
-// Get single sale by ID
 export const getSaleById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -117,7 +114,6 @@ export const getSaleById = async (req, res, next) => {
   }
 };
 
-// Get a sale for the public invoice QR page
 export const getPublicSaleById = async (req, res, next) => {
   try {
     const sale = await Sale.findById(req.params.id)
@@ -131,7 +127,6 @@ export const getPublicSaleById = async (req, res, next) => {
   }
 };
 
-// Cancel sale + reverse stock
 export const cancelSale = async (req, res, next) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -181,7 +176,6 @@ export const cancelSale = async (req, res, next) => {
   }
 };
 
-// Hold invoice
 export const holdInvoice = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -223,7 +217,6 @@ export const holdInvoice = async (req, res, next) => {
   }
 };
 
-// Get held invoices
 export const getHeldInvoices = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -235,7 +228,6 @@ export const getHeldInvoices = async (req, res, next) => {
   }
 };
 
-// Product search for POS
 export const searchProductsForPOS = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -265,7 +257,6 @@ export const searchProductsForPOS = async (req, res, next) => {
   }
 };
 
-// Create Sales Return
 export const createSalesReturn = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -279,7 +270,6 @@ export const createSalesReturn = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// Get Sales Returns
 export const getSalesReturns = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;

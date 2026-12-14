@@ -36,7 +36,6 @@ const userSchema = new mongoose.Schema(
     businessId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Business',
-      // required: false for superAdmin, but usually required for others. Keeping it flexible.
     },
     status: {
       type: String,
@@ -56,7 +55,6 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Encrypt password using bcrypt
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) {
     return next();

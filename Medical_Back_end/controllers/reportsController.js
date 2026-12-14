@@ -117,7 +117,6 @@ export const monthlySalesReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Sales by Product ─────────────────────────────────────────────────────────
 export const salesByProductReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -160,7 +159,6 @@ export const salesByProductReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Sales by Customer ────────────────────────────────────────────────────────
 export const salesByCustomerReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -200,7 +198,6 @@ export const salesByCustomerReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Profit Report ────────────────────────────────────────────────────────────
 export const profitReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -248,11 +245,6 @@ export const profitReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// PURCHASE REPORTS
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ── Purchase Summary ────────────────────────────────────────────────────────
 export const purchaseSummaryReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -291,7 +283,6 @@ export const purchaseSummaryReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Purchases by Supplier ───────────────────────────────────────────────────
 export const purchasesBySupplierReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -331,7 +322,6 @@ export const purchasesBySupplierReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Purchases by Product ────────────────────────────────────────────────────
 export const purchasesByProductReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -374,7 +364,6 @@ export const purchasesByProductReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Purchase Returns ─────────────────────────────────────────────────────────
 export const purchaseReturnsReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -401,11 +390,6 @@ export const purchaseReturnsReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// EXPENSE REPORTS
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ── Expense Summary ─────────────────────────────────────────────────────────
 export const expenseSummaryReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -444,7 +428,6 @@ export const expenseSummaryReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Expenses by Category ────────────────────────────────────────────────────
 export const expensesByCategoryReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -479,11 +462,6 @@ export const expensesByCategoryReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// INVENTORY REPORTS
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ── Stock Summary ────────────────────────────────────────────────────────────
 export const stockSummaryReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -513,7 +491,6 @@ export const stockSummaryReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Stock Valuation ──────────────────────────────────────────────────────────
 export const stockValuationReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -554,7 +531,6 @@ export const stockValuationReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Low Stock ─────────────────────────────────────────────────────────────────
 export const lowStockReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -567,7 +543,6 @@ export const lowStockReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Out of Stock ──────────────────────────────────────────────────────────────
 export const outOfStockReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -580,7 +555,6 @@ export const outOfStockReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Expiry Report ────────────────────────────────────────────────────────────
 export const expiryReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -609,7 +583,6 @@ export const expiryReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Stock Movement ────────────────────────────────────────────────────────────
 export const stockMovementReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -636,11 +609,6 @@ export const stockMovementReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// PAYMENT REPORTS
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ── Customer Receivables ──────────────────────────────────────────────────────
 export const customerReceivablesReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -681,7 +649,6 @@ export const customerReceivablesReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Payment by Mode ───────────────────────────────────────────────────────────
 export const paymentByModeReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -714,7 +681,6 @@ export const paymentByModeReport = async (req, res, next) => {
       }
     ]);
 
-    // Summary by mode
     const summary = await Sale.aggregate([
       { $match: { businessId, status: 'active', invoiceDate: { $gte: start, $lte: end } } },
       { $unwind: '$payments' },
@@ -732,11 +698,6 @@ export const paymentByModeReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// GST REPORTS
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ── Sales GST Report ─────────────────────────────────────────────────────────
 export const salesGSTReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -787,7 +748,6 @@ export const salesGSTReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── GST by rate slab ──────────────────────────────────────────────────────────
 export const gstByRateSlabReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -868,7 +828,6 @@ export const gstByRateSlabReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Purchase input tax credit ─────────────────────────────────────────────────
 export const inputTaxCreditReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
@@ -931,7 +890,6 @@ export const inputTaxCreditReport = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Tax Summary ───────────────────────────────────────────────────────────────
 export const taxSummaryReport = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);

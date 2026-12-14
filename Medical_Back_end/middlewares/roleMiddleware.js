@@ -6,7 +6,6 @@ export const verifyRole = (...allowedRoles) => {
       return next(new ApiError(401, 'Unauthorized'));
     }
 
-    // Assuming user model has a 'role' property
     if (!allowedRoles.includes(req.user.role)) {
       return next(new ApiError(403, 'You do not have permission to perform this action'));
     }

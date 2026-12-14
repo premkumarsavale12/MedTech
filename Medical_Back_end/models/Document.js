@@ -24,7 +24,6 @@ const documentSchema = new mongoose.Schema({
   date: { type: Date, default: Date.now },
   validUntil: { type: Date },
 
-  // Party info (Customer for Quotation/Challan, Supplier for PO)
   partyType: { type: String, enum: ['Customer', 'Supplier'] },
   partyId: { type: mongoose.Schema.Types.ObjectId },
   partyName: { type: String, required: true },

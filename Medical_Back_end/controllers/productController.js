@@ -5,7 +5,6 @@ import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import { applyStockChangeAcrossGodowns } from '../services/godownStockService.js';
 
-// Create Product
 export const createProduct = async (req, res, next) => {
   const session = await mongoose.startSession();
   let product;
@@ -42,7 +41,6 @@ export const createProduct = async (req, res, next) => {
   } finally { await session.endSession(); }
 };
 
-// Get Products with filtering, search, pagination
 export const getProducts = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -82,7 +80,6 @@ export const getProducts = async (req, res, next) => {
   }
 };
 
-// Update Product and reflect opening-stock changes in current stock.
 export const updateProduct = async (req, res, next) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -134,7 +131,6 @@ export const updateProduct = async (req, res, next) => {
   }
 };
 
-// Delete Product
 export const deleteProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -147,7 +143,6 @@ export const deleteProduct = async (req, res, next) => {
   }
 };
 
-// Get Product By ID
 export const getProductById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -161,7 +156,6 @@ export const getProductById = async (req, res, next) => {
   }
 };
 
-// Export to CSV
 export const exportProductsCsv = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -191,7 +185,6 @@ export const exportProductsCsv = async (req, res, next) => {
   }
 };
 
-// Download Sample Template (CSV or Excel)
 export const downloadProductTemplate = async (req, res, next) => {
   try {
     const { format = 'csv' } = req.query;
@@ -268,14 +261,12 @@ export const downloadProductTemplate = async (req, res, next) => {
   }
 };
 
-// Helper: Safely parse Excel/CSV dates into a valid JavaScript Date or null
 const parseExcelDate = (val) => {
   if (!val && val !== 0) return null;
   if (val instanceof Date) {
     return isNaN(val.getTime()) ? null : val;
   }
 
-  // Handle Excel numeric serial dates (e.g. 46752)
   if (typeof val === 'number' || (!isNaN(val) && !isNaN(parseFloat(val)) && typeof val === 'string' && /^\d+(\.\d+)?$/.test(val.trim()))) {
     const num = typeof val === 'number' ? val : parseFloat(val);
     if (num > 1000 && num < 100000) {
@@ -288,7 +279,6 @@ const parseExcelDate = (val) => {
   const str = String(val).trim();
   if (!str) return null;
 
-  // DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY (standard in India/Europe)
   const ddmmyyyy = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
   if (ddmmyyyy) {
     const day = parseInt(ddmmyyyy[1], 10);
@@ -298,7 +288,6 @@ const parseExcelDate = (val) => {
     return isNaN(d.getTime()) ? null : d;
   }
 
-  // YYYY-MM-DD or YYYY/MM/DD
   const yyyymmdd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
   if (yyyymmdd) {
     const year = parseInt(yyyymmdd[1], 10);
@@ -308,7 +297,6 @@ const parseExcelDate = (val) => {
     return isNaN(d.getTime()) ? null : d;
   }
 
-  // MM/YYYY or MM-YYYY (common on medicine strips) -> set to last day of month
   const mmyyyy = str.match(/^(\d{1,2})[\/\-](\d{4})$/);
   if (mmyyyy) {
     const month = parseInt(mmyyyy[1], 10);
@@ -317,7 +305,6 @@ const parseExcelDate = (val) => {
     return isNaN(d.getTime()) ? null : d;
   }
 
-  // Fallback to standard Date parsing if valid
   const fallback = new Date(str);
   if (!isNaN(fallback.getTime())) {
     return fallback;
@@ -326,7 +313,6 @@ const parseExcelDate = (val) => {
   return null;
 };
 
-// Helper: Safely parse numbers from Excel, stripping currency symbols and commas
 const parseNumber = (val, defaultVal = 0) => {
   if (val === null || val === undefined || val === '') return defaultVal;
   if (typeof val === 'number') return isNaN(val) ? defaultVal : val;
@@ -353,7 +339,6 @@ const getRowValue = (row, aliases = []) => {
   return '';
 };
 
-// Import Products from CSV or Excel file (.xlsx, .xls, .xlse, .csv)
 export const importProductsCsv = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
@@ -366,7 +351,6 @@ export const importProductsCsv = async (req, res, next) => {
     const { default: XLSX } = await import('xlsx');
     const workbook = XLSX.read(req.file.buffer, { type: 'buffer', cellDates: true });
 
-    // Locate first non-empty sheet
     let worksheet = null;
     for (const sheetName of workbook.SheetNames) {
       if (workbook.Sheets[sheetName] && workbook.Sheets[sheetName]['!ref']) {
@@ -379,13 +363,11 @@ export const importProductsCsv = async (req, res, next) => {
       throw new ApiError(400, 'Uploaded spreadsheet is empty or has no readable sheets');
     }
 
-    // Convert sheet to 2D array to locate the actual header row
     const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', blankrows: false });
     if (!rawMatrix || rawMatrix.length === 0) {
       throw new ApiError(400, 'Uploaded spreadsheet is empty');
     }
 
-    // Keywords used to detect which row contains table headers
     const headerKeywords = [
       'name', 'product', 'item', 'medicine', 'sku', 'code', 'barcode',
       'price', 'rate', 'cost', 'mrp', 'stock', 'qty', 'quantity', 'batch', 'expiry', 'hsn'

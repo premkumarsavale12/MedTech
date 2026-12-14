@@ -37,7 +37,6 @@ export const generateEInvoice = async (req, res, next) => {
     }, 'E-Invoice generated successfully'));
   } catch (error) { next(error); }
 };
-
 export const generateEWayBill = async (req, res, next) => {
   try {
     const { saleId, transporterId, transporterName, vehicleNumber, distanceKm } = req.body;

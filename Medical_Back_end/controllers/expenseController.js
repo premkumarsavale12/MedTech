@@ -121,7 +121,6 @@ export const getCategories = async (req, res, next) => {
     const businessId = req.user.businessId;
     let categories = await ExpenseCategory.find({ businessId });
     if (categories.length === 0) {
-      // Seed default categories
       const defaults = ['Rent', 'Salaries', 'Electricity', 'Office Supplies', 'Maintenance', 'Marketing', 'Tea & Refreshments', 'Miscellaneous'];
       categories = await ExpenseCategory.insertMany(defaults.map(name => ({ businessId, name })));
     }
