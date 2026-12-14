@@ -13,6 +13,7 @@ import ResetPassword from './pages/auth/ResetPassword';
 import Profile from './pages/Profile';
 import BusinessSetup from './pages/business/BusinessSetup';
 import NotFound from './pages/NotFound';
+import SmartAssistant from './pages/assistant/SmartAssistant';
 
 // Inventory Pages
 import ProductList from './pages/inventory/ProductList';
@@ -91,6 +92,7 @@ function AppRoutes() {
         <Route element={<DashboardLayout />}>
           {/* Overview */}
           <Route path="/" element={<Dashboard />} />
+          <Route path="/assistant" element={<SmartAssistant />} />
           <Route path="/profile" element={<Profile />} />
 
           <Route element={<ProtectedRoute allowedRoles={['admin', 'superAdmin']} />}>

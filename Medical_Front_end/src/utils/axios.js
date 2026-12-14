@@ -27,7 +27,9 @@ api.interceptors.response.use(
   (response) => response.data,
   (error) => {
     if (error.code === 'ECONNABORTED') {
-      showError('Request timed out', 'Server may be starting up — please try again.');
+      if (!error.config?.skipErrorAlert) {
+        showError('Request timed out', 'Server may be starting up — please try again.');
+      }
       return Promise.reject(error);
     }
 
@@ -36,12 +38,14 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       window.location.href = '/login';
-    } else if (error.response?.status === 403) {
-      showError('Access denied', 'You do not have permission.');
-    } else if (error.response?.status === 500) {
-      showError('Server error', message !== 'Something went wrong. Please try again.' ? message : 'Server error. Please try again later.');
-    } else {
-      showError('Request failed', message);
+    } else if (!error.config?.skipErrorAlert) {
+      if (error.response?.status === 403) {
+        showError('Access denied', 'You do not have permission.');
+      } else if (error.response?.status === 500) {
+        showError('Server error', message !== 'Something went wrong. Please try again.' ? message : 'Server error. Please try again later.');
+      } else {
+        showError('Request failed', message);
+      }
     }
 
     return Promise.reject(error);

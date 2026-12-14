@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
+import FloatingChatbot from '../components/chatbot/FloatingChatbot';
 
 const DashboardLayout = () => {
   // Mobile sidebar drawer open/close
@@ -25,6 +26,8 @@ const DashboardLayout = () => {
           <Outlet />
         </main>
       </div>
+
+      <FloatingChatbot />
     </div>
   );
 };

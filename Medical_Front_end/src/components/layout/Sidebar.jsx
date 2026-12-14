@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import {  Home, ShoppingCart, FileText, RotateCcw, FileSpreadsheet, Truck, PlusCircle, Package, Activity, Users, CreditCard, DollarSign, Receipt, BarChart2, Shield, Settings, ChevronLeft, ChevronRight, X
+import {
+  Home, ShoppingCart, FileText, RotateCcw, FileSpreadsheet, Truck, PlusCircle, Package, Activity, Users, CreditCard, DollarSign, Receipt, BarChart2, Shield, Settings, ChevronLeft, ChevronRight, X, Bot
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import axios from '../../utils/axios';
@@ -9,7 +10,8 @@ const baseSections = [
   {
     title: 'OVERVIEW',
     items: [
-      { name: 'Dashboard', icon: Home, path: '/' }
+      { name: 'Dashboard', icon: Home, path: '/' },
+      { name: 'Smart AI Assistant', icon: Bot, path: '/assistant' }
     ]
   },
   {

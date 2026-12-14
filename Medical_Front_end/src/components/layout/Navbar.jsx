@@ -6,6 +6,7 @@ import api from '../../utils/axios';
 
 const routeTitles = {
   '/': 'Dashboard',
+  '/assistant': 'Smart AI Assistant',
   '/sales/new': 'New Sale (POS)',
   '/sales': 'Sales Invoices',
   '/sales/returns': 'Sales Returns',
