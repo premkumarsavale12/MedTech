@@ -2,9 +2,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import crypto from 'node:crypto';
 import { getTenantConnection } from './tenantModels.js';
-
 dotenv.config();
-
 const getDefaultDatabaseName = () => {
   const mongoUri = process.env.MONGO_URI;
 
@@ -165,5 +163,4 @@ const ConnectDb = async () => {
     throw error;
   }
 };
-
 export default ConnectDb;

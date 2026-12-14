@@ -51,7 +51,6 @@ const normalizeSpaces = (value = '') => String(value).replace(/\s+/g, ' ').trim(
 export const parseProductAttributes = (rawText = '') => {
   const normalized = normalizeSpaces(rawText.toLowerCase());
 
-  // Extract explicit unit-based strengths like "500 mg" -> "500mg"
   const unitStrengthRegex = /\b(\d+(?:\.\d+)?)\s*(mg|mcg|g|gm|ml|l|iu|%)(?:\/(\d+(?:\.\d+)?)\s*(mg|mcg|g|gm|ml))?\b/gi;
   const strengths = [];
   const strengthNumbers = [];
@@ -64,7 +63,6 @@ export const parseProductAttributes = (rawText = '') => {
     strengthNumbers.push(match[1]);
   }
 
-  // Split tokens and detect dosage form + standalone numeric strengths (e.g. "Dolo 650")
   const rawTokens = normalized.split(/[\s,?.!;:()[\]{}"'/\\+-]+/).filter(Boolean);
   let dosageForm = '';
   const coreTokens = [];
@@ -75,7 +73,6 @@ export const parseProductAttributes = (rawText = '') => {
       continue;
     }
 
-    // Skip already captured unit-strength tokens
     if (/^\d+(?:\.\d+)?(mg|mcg|g|gm|ml|l|iu|%)$/i.test(token)) {
       continue;
     }

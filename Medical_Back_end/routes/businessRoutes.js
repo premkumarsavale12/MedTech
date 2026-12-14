@@ -12,16 +12,15 @@ import { upload } from '../middlewares/uploadMiddleware.js';
 
 const router = Router();
 
-router.use(verifyJWT); // All business routes are protected
+router.use(verifyJWT); 
 
 router.get('/list', verifyRole('superAdmin'), listBusinesses);
 router.post('/select', verifyRole('superAdmin'), selectBusiness);
 router.delete('/:businessId', verifyRole('superAdmin'), deleteBusiness);
 
-// GET /api/business
+
 router.get('/', verifyRole('admin', 'superAdmin'), getBusiness);
 
-// POST /api/business
 router.post(
   '/',
   verifyRole('admin', 'superAdmin'),

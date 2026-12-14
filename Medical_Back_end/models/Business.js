@@ -19,7 +19,6 @@ const businessSchema = new mongoose.Schema(
     pincode: { type: String, required: true },
     country: { type: String, default: 'India' },
 
-    // Tax & Legal
     gstin: { type: String, trim: true, default: '' },
     pan: { type: String, trim: true, default: '' },
     businessType: {
@@ -34,7 +33,7 @@ const businessSchema = new mongoose.Schema(
     financialYear: { type: String, default: 'April-March' },
     currency: { type: String, default: 'INR' },
 
-    // Invoice settings
+  
     invoicePrefix: { type: String, default: 'INV-' },
     invoiceStartNumber: { type: Number, default: 1 },
     termsAndConditions: { type: String, default: '' },
@@ -46,4 +45,4 @@ const businessSchema = new mongoose.Schema(
   }
 );
 const Business = mongoose.model('Business', businessSchema);
-export default Business;5
+export default Business; 

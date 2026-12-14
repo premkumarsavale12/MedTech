@@ -132,11 +132,6 @@ const applyStockChangeInSession = async ({
   return { product: updatedProduct, godown: godown || null, godownStock: godown ? currentLocationStock + delta : null };
 };
 
-/**
- * Apply a non-transfer inventory mutation to both a godown balance and Product.currentStock.
- * Pass an existing mongoose session to include it in a caller's transaction; otherwise this
- * helper owns and commits a transaction. quantityChange is signed (+in / -out).
- */
 export const applyGodownStockChange = async (params) => {
   if (params.session) return applyStockChangeInSession(params, params.session);
   const session = await mongoose.startSession();
@@ -286,11 +281,6 @@ const assignUnlocatedStockInSession = async ({
   return balance;
 };
 
-/**
- * Apply a signed stock change. For outgoing changes without a selected location,
- * consume the preferred location first and then other owned godowns. Unlocated legacy
- * stock is explicitly assigned to the default location before it is consumed.
- */
 export const applyStockChangeAcrossGodowns = async (params) => {
   if (!params.session) {
     const transactionSession = await mongoose.startSession();

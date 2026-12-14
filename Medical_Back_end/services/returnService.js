@@ -15,10 +15,6 @@ const getNextSequence = async (businessId, sequenceName, prefix, session) => {
   return `${prefix}${seq.currentValue}`;
 };
 
-/**
- * Atomic Sales Return:
- * Increases product stock -> logs RETURN StockMovement -> reduces customer outstanding balance -> creates customer ledger transaction
- */
 export const processSalesReturn = async ({ businessId, userId, returnData, prefix = 'SRET-' }) => {
   const session = await mongoose.startSession();
   session.startTransaction();

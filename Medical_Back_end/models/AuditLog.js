@@ -5,8 +5,8 @@ const auditLogSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business', required: true, index: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   userName: { type: String },
-  action: { type: String, required: true }, // e.g., 'CREATE_SALE', 'PURCHASE', 'STOCK_ADJUSTMENT'
-  module: { type: String, required: true }, // e.g., 'Sales', 'Inventory', 'Auth'
+  action: { type: String, required: true },
+  module: { type: String, required: true },
   details: { type: String },
   ipAddress: { type: String }
 }, { timestamps: true });

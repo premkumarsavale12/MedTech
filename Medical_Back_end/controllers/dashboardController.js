@@ -11,7 +11,6 @@ export const getDashboardStats = async (req, res, next) => {
   try {
     const businessId = new mongoose.Types.ObjectId(req.user.businessId);
 
-    // Date bounds
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
@@ -19,7 +18,6 @@ export const getDashboardStats = async (req, res, next) => {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
-    // 1. Sales metrics
     const [todaySalesData] = await Sale.aggregate([
       { $match: { businessId, status: 'active', invoiceDate: { $gte: startOfToday, $lte: endOfToday } } },
       { $group: { _id: null, total: { $sum: '$grandTotal' }, count: { $sum: 1 } } }
@@ -30,19 +28,16 @@ export const getDashboardStats = async (req, res, next) => {
       { $group: { _id: null, total: { $sum: '$grandTotal' }, count: { $sum: 1 } } }
     ]);
 
-    // 2. Purchases metrics
     const [monthPurchaseData] = await Purchase.aggregate([
       { $match: { businessId, status: 'active', purchaseDate: { $gte: startOfMonth, $lte: endOfMonth } } },
       { $group: { _id: null, total: { $sum: '$grandTotal' }, count: { $sum: 1 } } }
     ]);
 
-    // 3. Expenses metrics
     const [monthExpenseData] = await Expense.aggregate([
       { $match: { businessId, date: { $gte: startOfMonth, $lte: endOfMonth } } },
       { $group: { _id: null, total: { $sum: '$amount' } } }
     ]);
 
-    // 4. Receivables & Payables
     const [receivablesData] = await Sale.aggregate([
       { $match: { businessId, status: 'active', amountDue: { $gt: 0 } } },
       { $group: { _id: null, total: { $sum: '$amountDue' }, count: { $sum: 1 } } }
@@ -53,7 +48,6 @@ export const getDashboardStats = async (req, res, next) => {
       { $group: { _id: null, total: { $sum: '$outstandingBalance' }, count: { $sum: 1 } } }
     ]);
 
-    // 5. Inventory alerts
     const lowStockCount = await Product.countDocuments({
       businessId,
       $expr: { $and: [{ $lte: ['$currentStock', '$minimumStock'] }, { $gt: ['$currentStock', 0] }] }
@@ -73,21 +67,18 @@ export const getDashboardStats = async (req, res, next) => {
 
     const totalProductsCount = await Product.countDocuments({ businessId });
 
-    // 6. Recent Sales
     const recentSales = await Sale.find({ businessId, status: 'active' })
       .select('invoiceNumber customerName grandTotal paymentStatus invoiceDate')
       .sort({ createdAt: -1 })
       .limit(5)
       .lean();
 
-    // 7. Recent Stock Movements
     const recentMovements = await StockMovement.find({ businessId })
       .populate('productId', 'name sku')
       .sort({ createdAt: -1 })
       .limit(5)
       .lean();
 
-    // 8. Current and previous calendar-year sales trend
     const startOfPreviousYear = new Date(now.getFullYear() - 1, 0, 1, 0, 0, 0);
     const startOfNextYear = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0);
 
