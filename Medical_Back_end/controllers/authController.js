@@ -43,6 +43,7 @@ export const register = async (req, res, next) => {
 
     // Remove password from response
     user.password = undefined;
+    
 
     res.status(201).json(
       new ApiResponse(201, { user, token }, 'User registered successfully')
@@ -51,6 +52,7 @@ export const register = async (req, res, next) => {
     next(error);
   }
 };
+
 
 export const login = async (req, res, next) => {
   try {
