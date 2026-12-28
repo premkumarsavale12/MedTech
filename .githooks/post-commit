@@ -1,0 +1,41 @@
+#!/bin/sh
+set -u
+
+# Allow opting out for a single commit: SKIP_AUTO_PUSH=1 git commit -m "..."
+if [ "${SKIP_AUTO_PUSH:-0}" = "1" ]; then
+  echo "[post-commit] SKIP_AUTO_PUSH=1 set; skipping auto-push."
+  exit 0
+fi
+
+git_dir="$(git rev-parse --git-dir 2>/dev/null)" || exit 0
+
+# Skip auto-push during interactive rebase or patch application.
+if [ -d "$git_dir/rebase-merge" ] || [ -d "$git_dir/rebase-apply" ]; then
+  echo "[post-commit] Rebase in progress; skipping auto-push."
+  exit 0
+fi
+
+branch="$(git symbolic-ref --short -q HEAD 2>/dev/null || true)"
+if [ -z "$branch" ]; then
+  echo "[post-commit] Detached HEAD; skipping auto-push."
+  exit 0
+fi
+
+# Ensure remote 'origin' exists before attempting to push.
+if ! git remote get-url origin >/dev/null 2>&1; then
+  echo "[post-commit] Remote 'origin' not found; skipping auto-push."
+  exit 0
+fi
+
+echo "[post-commit] Auto-pushing '$branch' to origin..."
+if git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+  if ! git push; then
+    echo "[post-commit] Auto-push failed. Run 'git push' manually once resolved." >&2
+  fi
+else
+  if ! git push -u origin "$branch"; then
+    echo "[post-commit] Auto-push failed. Run 'git push -u origin $branch' manually once resolved." >&2
+  fi
+fi
+
+exit 0
