@@ -30,6 +30,7 @@ const Login = () => {
   const onSubmit = async (data) => {
     const loggedInUser = await login({
       ...data,
+      identifier: data.identifier.trim(),
       loginType: isSuperAdminLogin ? 'superAdmin' : 'businessOwner',
     });
 
@@ -206,6 +207,7 @@ const Login = () => {
                 id="identifier"
                 type="text"
                 autoComplete="username"
+                aria-describedby={errors.identifier ? 'identifier-error' : undefined}
                 placeholder={
                   isSuperAdminLogin ? 'Enter super admin email' : 'Medical name or email'
                 }
@@ -218,10 +220,21 @@ const Login = () => {
                   required: isSuperAdminLogin
                     ? 'Super Admin Email is required'
                     : 'Medical name or Email is required',
+                  validate: (value) => {
+                    if (!value || !value.trim()) {
+                      return isSuperAdminLogin
+                        ? 'Super Admin Email is required'
+                        : 'Medical name or Email is required';
+                    }
+                    if (isSuperAdminLogin && !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value.trim())) {
+                      return 'Enter a valid email address';
+                    }
+                    return true;
+                  },
                 })}
               />
               {errors.identifier && (
-                <p className="mt-1.5 text-xs font-medium text-red-600">
+                <p id="identifier-error" className="mt-1.5 text-xs font-medium text-red-600">
                   {errors.identifier.message}
                 </p>
               )}
@@ -239,13 +252,20 @@ const Login = () => {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
+                  aria-describedby={errors.password ? 'password-error' : undefined}
                   placeholder="Enter your password"
                   aria-invalid={Boolean(errors.password)}
                   className={`h-11 w-full rounded-lg border bg-white pl-3.5 pr-11 text-sm text-[#111D1F] placeholder:text-[#98A6A8] transition focus:outline-none focus:ring-3 ${errors.password
                     ? 'border-red-500 focus:border-red-500 focus:ring-red-500/15'
                     : 'border-[#DCE3E3] focus:border-[#156B5E] focus:ring-[#156B5E]/15'
                     }`}
-                  {...register('password', { required: 'Password is required' })}
+                  {...register('password', {
+                    required: 'Password is required',
+                    minLength: {
+                      value: 6,
+                      message: 'Password must be at least 6 characters',
+                    },
+                  })}
                 />
                 <button
                   type="button"
@@ -261,7 +281,7 @@ const Login = () => {
                 </button>
               </div>
               {errors.password && (
-                <p className="mt-1.5 text-xs font-medium text-red-600">
+                <p id="password-error" className="mt-1.5 text-xs font-medium text-red-600">
                   {errors.password.message}
                 </p>
               )}

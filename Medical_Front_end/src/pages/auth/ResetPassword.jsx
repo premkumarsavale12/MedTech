@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from '../../utils/axios';
@@ -10,12 +10,19 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const { register, handleSubmit, formState: { errors, isSubmitting }, watch } = useForm();
 
+  useEffect(() => {
+    if (!resettoken) {
+      navigate('/forgot-password', { replace: true });
+    }
+  }, [navigate, resettoken]);
+
   const onSubmit = async (data) => {
     try {
       const res = await axios.put(`/auth/reset-password/${resettoken}`, { password: data.password });
       toast.success(res.message);
       navigate('/login');
-    } catch (error) {
+    } catch {
+      // The API and Axios interceptor handle the visible error.
     }
   };
 
@@ -47,8 +54,9 @@ const ResetPassword = () => {
                 required: 'Confirm Password is required',
                 validate: val => {
                   if (watch('password') != val) {
-                    return "Your passwords do no match";
+                    return 'Passwords do not match';
                   }
+                  return true;
                 }
               })}
               error={errors.confirmPassword}

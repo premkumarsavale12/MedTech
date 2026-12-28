@@ -8,7 +8,6 @@ const collectJavaScriptFiles = (directory) => readdirSync(directory, { withFileT
     if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : collectJavaScriptFiles(path);
     return entry.isFile() && path.endsWith('.js') ? [path] : [];
   });
-
 for (const file of collectJavaScriptFiles(process.cwd())) {
   execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
 }

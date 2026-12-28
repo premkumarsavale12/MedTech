@@ -178,7 +178,7 @@ export const changePassword = async (req, res, next) => {
 
 export const forgotPassword = async (req, res, next) => {
   try {
-    const { email } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const user = await User.findOne({ email });
 
     if (!user) {
@@ -198,7 +198,7 @@ export const forgotPassword = async (req, res, next) => {
     res.status(200).json(
       new ApiResponse(200, { resetToken }, 'Password reset token generated. Check your email (or use this token).')
     );
-  } 
+  }
   catch (error) {
     next(error);
   }
@@ -206,7 +206,7 @@ export const forgotPassword = async (req, res, next) => {
 
 export const resetPassword = async (req, res, next) => {
   try {
-    
+
     const resetPasswordToken = crypto
       .createHash('sha256')
       .update(req.params.resettoken)

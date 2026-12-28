@@ -70,8 +70,9 @@ const Profile = () => {
               required: 'Confirm new password is required',
               validate: val => {
                 if (watch('newPassword') != val) {
-                  return "Your passwords do no match";
+                  return 'Passwords do not match';
                 }
+                return true;
               }
             })}
             error={errors.confirmPassword}

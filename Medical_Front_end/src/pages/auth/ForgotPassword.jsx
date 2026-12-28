@@ -8,15 +8,16 @@ import Input from '../../components/form/Input';
 const ForgotPassword = () => {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
   const [success, setSuccess] = useState(false);
+  const [resetToken, setResetToken] = useState('');
 
   const onSubmit = async (data) => {
     try {
       const res = await axios.post('/auth/forgot-password', data);
       toast.success(res.message);
+      setResetToken(res.data?.resetToken || '');
       setSuccess(true);
-    }
-     catch (error) {
-  
+    } catch {
+      // The API and Axios interceptor handle the visible error.
     }
   };
 
@@ -31,9 +32,24 @@ const ForgotPassword = () => {
       <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-6 sm:py-8 px-4 sm:px-10 shadow rounded-lg">
           {success ? (
-            <div className="text-center">
-              <p className="text-green-600 mb-4">Password reset token has been sent to your email.</p>
-              <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500">
+            <div className="text-center space-y-4">
+              <p className="text-green-600">
+                Password reset link is ready.
+              </p>
+              {resetToken && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-left">
+                  <p className="text-xs text-amber-800">
+                    Email delivery is not configured yet. Use this temporary reset link:
+                  </p>
+                  <Link
+                    to={`/reset-password/${resetToken}`}
+                    className="mt-2 block break-all font-medium text-blue-600 hover:text-blue-500"
+                  >
+                    Reset password
+                  </Link>
+                </div>
+              )}
+              <Link to="/login" className="block font-medium text-blue-600 hover:text-blue-500">
                 Back to Login
               </Link>
             </div>
