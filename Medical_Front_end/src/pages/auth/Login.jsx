@@ -40,7 +40,7 @@ const Login = () => {
 
   return (
     <main className="min-h-dvh grid grid-cols-1 lg:grid-cols-2 bg-[#F7F9F8]">
-      
+
       <section
         aria-label="Platform overview"
         className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#081F23] px-10 xl:px-14 py-10 text-white select-none"
