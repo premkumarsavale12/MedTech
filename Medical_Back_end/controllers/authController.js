@@ -99,6 +99,7 @@ export const login = async (req, res, next) => {
     const isMatch = await user.matchPassword(password);
     if (!isMatch) {
       throw new ApiError(401, 'Invalid credentials');
+
     }
 
     user.sessionVersion += 1;
@@ -112,6 +113,7 @@ export const login = async (req, res, next) => {
       : null;
     const tenantDatabaseName = business
       ? await ensureBusinessTenantDatabase(business)
+      
       : '';
     user.password = undefined;
 
