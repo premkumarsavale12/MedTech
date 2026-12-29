@@ -1,10 +1,20 @@
-name: Test and deploy
+name: CI checks and manual deploy
 
 on:
   push:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Services to deploy after checks pass
+        required: true
+        type: choice
+        options:
+          - both
+          - backend
+          - frontend
+        default: both
 
 jobs:
   backend:
@@ -60,29 +70,31 @@ jobs:
         run: npm run build
 
   deploy:
-    name: Deploy to Render
+    name: Manually deploy to Render
     runs-on: ubuntu-latest
     needs:
       - backend
       - frontend
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     steps:
       - name: Trigger backend deployment
+        if: inputs.deploy == 'backend' || inputs.deploy == 'both'
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK" ]; then
-            echo "::notice::Backend deploy skipped. Configure the RENDER_BACKEND_DEPLOY_HOOK GitHub Actions secret."
-            exit 0
+            echo "::error::Configure the RENDER_BACKEND_DEPLOY_HOOK GitHub Actions secret."
+            exit 1
           fi
           curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
 
       - name: Trigger frontend deployment
+        if: inputs.deploy == 'frontend' || inputs.deploy == 'both'
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK" ]; then
-            echo "::notice::Frontend deploy skipped. Configure the RENDER_FRONTEND_DEPLOY_HOOK GitHub Actions secret."
-            exit 0
+            echo "::error::Configure the RENDER_FRONTEND_DEPLOY_HOOK GitHub Actions secret."
+            exit 1
           fi
           curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"

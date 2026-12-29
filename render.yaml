@@ -5,6 +5,7 @@ services:
     rootDir: Medical_Back_end
     buildCommand: npm install
     startCommand: npm start
+    autoDeployTrigger: 'off'
     envVars:
       - key: MONGO_URI
         sync: false
@@ -22,6 +23,7 @@ services:
   - type: web
     name: med-soft-front
     runtime: static
+    autoDeployTrigger: 'off'
     buildCommand: cd Medical_Front_end && npm install && npm run build
     staticPublishPath: Medical_Front_end/dist
     envVars:

@@ -42,7 +42,7 @@ This operation is irreversible. The reset command requires the explicit confirma
 
 - `npm test` runs backend unit tests using Node's built-in test runner.
 - `npm run check` syntax-checks backend JavaScript files.
-- GitHub Actions runs backend tests and syntax checks plus frontend lint and production build on pushes to `main`. After both checks pass, it triggers Render deployments using the `RENDER_BACKEND_DEPLOY_HOOK` and `RENDER_FRONTEND_DEPLOY_HOOK` repository secrets. Create a deploy hook for each Render service, add both URLs under **GitHub repository → Settings → Secrets and variables → Actions**, and disable Render's built-in auto-deploy to avoid duplicate deployments. Deployment runs only after a push to `main`; `workflow_dispatch` runs the validation jobs without deploying.
+- GitHub Actions runs backend tests and syntax checks plus frontend lint and production build on pushes to `main`. To deploy manually, open **Actions → CI checks and manual deploy → Run workflow**, select `main`, and choose `backend`, `frontend`, or `both`. Configure the `RENDER_BACKEND_DEPLOY_HOOK` and `RENDER_FRONTEND_DEPLOY_HOOK` repository secrets under **Settings → Secrets and variables → Actions**. Both Render services set `autoDeployTrigger: off`, so pushes do not deploy automatically.
 
 ## Notifications
 
