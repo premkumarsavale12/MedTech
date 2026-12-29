@@ -14,7 +14,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'https://med-soft-backend.onrender.com',
+        target: 'https://medtech-backend-z96r.onrender.com',
         changeOrigin: true,
         secure: true,
       }

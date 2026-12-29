@@ -3,7 +3,7 @@ import { showError } from './swal';
 
 const defaultApiUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
   ? 'http://localhost:5000'
-  : 'https://med-soft-backend.onrender.com';
+  : 'https://medtech-backend-z96r.onrender.com';
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/$/, '');
 

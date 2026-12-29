@@ -24,10 +24,32 @@ import chatbotRoutes from './routes/chatbotRoutes.js';
 
 const app = express();
 
-app.use(cors());
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+    callback(new Error('Origin not allowed by CORS'));
+  },
+  credentials: true,
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('public/uploads'));
+
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Medical Shop API is running',
+    health: '/api/health',
+  });
+});
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({

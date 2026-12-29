@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: med-soft-backend
+    name: medtech-backend-z96r
     runtime: node
     rootDir: Medical_Back_end
     buildCommand: npm install
@@ -26,7 +26,7 @@ services:
     staticPublishPath: Medical_Front_end/dist
     envVars:
       - key: VITE_API_URL
-        value: https://med-soft-backend.onrender.com
+        value: https://medtech-backend-z96r.onrender.com
     routes:
       - type: rewrite
         source: /*
