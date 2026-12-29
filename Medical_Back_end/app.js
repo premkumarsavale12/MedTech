@@ -24,9 +24,15 @@ import chatbotRoutes from './routes/chatbotRoutes.js';
 
 const app = express();
 
-const allowedOrigins = (process.env.CLIENT_URL || '')
+const allowedOrigins = [
+  process.env.CLIENT_URL || '',
+  'https://medtech-ablt.onrender.com',
+  'http://localhost:5173',
+]
+  .join(',')
   .split(',')
   .map((origin) => origin.trim())
+  .map((origin) => origin.replace(/\/$/, ''))
   .filter(Boolean);
 
 app.use(cors({
