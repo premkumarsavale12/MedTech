@@ -48,10 +48,12 @@ const PaymentReports = () => {
 
   const paymentColumns = [
     { header: 'Date', key: 'date' },
-    { header: 'Mode', key: 'mode', cell: r => {
-      const icons = { cash: '💵', upi: '📱', card: '💳', bank: '🏦', credit: '📋' };
-      return <span className="capitalize">{icons[r.mode]} {r.mode}</span>;
-    }},
+    {
+      header: 'Mode', key: 'mode', cell: r => {
+        const icons = { cash: '💵', upi: '📱', card: '💳', bank: '🏦', credit: '📋' };
+        return <span className="capitalize">{icons[r.mode]} {r.mode}</span>;
+      }
+    },
     { header: 'Transactions', key: 'count', align: 'right' },
     { header: 'Amount (₹)', key: 'totalAmount', align: 'right', cell: r => <span className="font-semibold">{formatCurrency(r.totalAmount)}</span> }
   ];
