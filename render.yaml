@@ -12,7 +12,7 @@ services:
       - key: JWT_SECRET
         sync: false
       - key: CLIENT_URL
-        value: https://med-soft-front.onrender.com
+        value: https://medtech-ablt.onrender.com
       - key: NODE_ENV
         value: production
       - key: GEMINI_API_KEY
