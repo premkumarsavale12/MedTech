@@ -352,11 +352,10 @@ const ChatInterface = forwardRef(({ compact = false }, ref) => {
           return (
             <div key={msg.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
               <div
-                className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-sm ${
-                  isUser
-                    ? 'bg-blue-600 text-white rounded-br-sm'
-                    : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'
-                }`}
+                className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-sm ${isUser
+                  ? 'bg-blue-600 text-white rounded-br-sm'
+                  : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'
+                  }`}
               >
                 {!isUser && (
                   <div className="flex items-center justify-between gap-3 mb-1">
@@ -463,11 +462,10 @@ const ChatInterface = forwardRef(({ compact = false }, ref) => {
             <button
               type="button"
               onClick={toggleVoiceInput}
-              className={`p-2 rounded-lg transition-colors shrink-0 ${
-                listening
-                  ? 'bg-red-100 text-red-600 animate-pulse'
-                  : 'text-gray-400 hover:text-blue-600 hover:bg-blue-50'
-              }`}
+              className={`p-2 rounded-lg transition-colors shrink-0 ${listening
+                ? 'bg-red-100 text-red-600 animate-pulse'
+                : 'text-gray-400 hover:text-blue-600 hover:bg-blue-50'
+                }`}
               title={listening ? 'Stop voice input' : 'Speak your question'}
             >
               {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}

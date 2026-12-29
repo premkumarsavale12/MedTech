@@ -42,7 +42,6 @@ export const ensureTenantDatabase = async (medicalName) => {
       type: 'tenant-bootstrap',
     });
   }
-
   return databaseName;
 };
 
