@@ -42,7 +42,7 @@ This operation is irreversible. The reset command requires the explicit confirma
 
 - `npm test` runs backend unit tests using Node's built-in test runner.
 - `npm run check` syntax-checks backend JavaScript files.
-- GitLab CI runs backend tests and checks plus frontend lint and production build. Optional manual Render deployment jobs are enabled on the default branch when `RENDER_BACKEND_DEPLOY_HOOK` and `RENDER_FRONTEND_DEPLOY_HOOK` are configured as CI variables. Use these hooks only if Render auto-deploy is disabled.
+- GitHub Actions runs backend tests and syntax checks plus frontend lint and production build on pushes to `main`. After both checks pass, it triggers Render deployments using the `RENDER_BACKEND_DEPLOY_HOOK` and `RENDER_FRONTEND_DEPLOY_HOOK` repository secrets. Create a deploy hook for each Render service, add both URLs under **GitHub repository → Settings → Secrets and variables → Actions**, and disable Render's built-in auto-deploy to avoid duplicate deployments. Deployment runs only after a push to `main`; `workflow_dispatch` runs the validation jobs without deploying.
 
 ## Notifications
 
