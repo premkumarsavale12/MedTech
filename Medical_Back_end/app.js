@@ -81,7 +81,6 @@ app.use('/api/staff', staffRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/chatbot', chatbotRoutes);
-
 // 404 handler
 app.use((req, res, next) => {
   res.status(404).json({ success: false, message: 'API endpoint not found' });

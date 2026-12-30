@@ -82,5 +82,4 @@ const FloatingChatbot = () => {
     </div>
   );
 };
-
 export default FloatingChatbot;
