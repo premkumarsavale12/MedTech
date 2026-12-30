@@ -5,7 +5,9 @@ const errorHandler = (err, req, res, next) => {
 
   if (!(error instanceof ApiError)) {
     const statusCode = error.statusCode ? error.statusCode : 500;
-    const message = error.message || 'Internal Server Error';
+    const message = statusCode >= 500
+      ? 'Internal Server Error'
+      : (error.message || 'Request failed');
     error = new ApiError(statusCode, message, error?.errors || [], err.stack);
   }
 

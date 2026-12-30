@@ -3,6 +3,7 @@ import { ApiError } from '../utils/apiError.js';
 import User from '../models/User.js';
 import Business from '../models/Business.js';
 import { ensureBusinessTenantDatabase } from '../config/db.js';
+import { isCurrentSessionVersion } from '../utils/sessionVersion.js';
 
 export const verifyJWT = async (req, res, next) => {
   try {
@@ -28,7 +29,7 @@ export const verifyJWT = async (req, res, next) => {
       throw new ApiError(403, 'User account is disabled');
     }
 
-    if (decodedToken.sessionVersion !== user.sessionVersion) {
+    if (!isCurrentSessionVersion(decodedToken.sessionVersion, user.sessionVersion)) {
       throw new ApiError(401, 'Session expired. Please log in again.');
     }
 

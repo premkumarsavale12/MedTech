@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -16,45 +16,45 @@ import NotFound from './pages/NotFound';
 import SmartAssistant from './pages/assistant/SmartAssistant';
 
 // Inventory Pages
-import ProductList from './pages/inventory/ProductList';
-import ProductForm from './pages/inventory/ProductForm';
-import StockHistory from './pages/inventory/StockHistory';
-import Godowns from './pages/inventory/Godowns';
+const ProductList = lazy(() => import('./pages/inventory/ProductList'));
+const ProductForm = lazy(() => import('./pages/inventory/ProductForm'));
+const StockHistory = lazy(() => import('./pages/inventory/StockHistory'));
+const Godowns = lazy(() => import('./pages/inventory/Godowns'));
 
 // Sales Pages
-import POS from './pages/sales/POS';
-import SalesHistory from './pages/sales/SalesHistory';
-import InvoiceView from './pages/sales/InvoiceView';
-import SalesReturnList from './pages/sales/SalesReturnList';
+const POS = lazy(() => import('./pages/sales/POS'));
+const SalesHistory = lazy(() => import('./pages/sales/SalesHistory'));
+const InvoiceView = lazy(() => import('./pages/sales/InvoiceView'));
+const SalesReturnList = lazy(() => import('./pages/sales/SalesReturnList'));
 
 // Purchase Pages
-import PurchaseList from './pages/purchases/PurchaseList';
-import PurchaseForm from './pages/purchases/PurchaseForm';
-import PurchaseView from './pages/purchases/PurchaseView';
-import SuppliersList from './pages/purchases/SuppliersList';
-import PurchaseReturnList from './pages/purchases/PurchaseReturnList';
+const PurchaseList = lazy(() => import('./pages/purchases/PurchaseList'));
+const PurchaseForm = lazy(() => import('./pages/purchases/PurchaseForm'));
+const PurchaseView = lazy(() => import('./pages/purchases/PurchaseView'));
+const SuppliersList = lazy(() => import('./pages/purchases/SuppliersList'));
+const PurchaseReturnList = lazy(() => import('./pages/purchases/PurchaseReturnList'));
 
 // Financial Pages
-import PaymentsList from './pages/financials/PaymentsList';
-import ExpenseList from './pages/financials/ExpenseList';
+const PaymentsList = lazy(() => import('./pages/financials/PaymentsList'));
+const ExpenseList = lazy(() => import('./pages/financials/ExpenseList'));
 
 // Documents (Quotations, Orders, Challans)
-import QuotationList from './pages/documents/QuotationList';
+const QuotationList = lazy(() => import('./pages/documents/QuotationList'));
 
 // Compliance (E-Way, E-Invoice)
-import GSTCompliance from './pages/compliance/GSTCompliance';
+const GSTCompliance = lazy(() => import('./pages/compliance/GSTCompliance'));
 
 // System (Staff, Roles)
-import StaffList from './pages/system/StaffList';
+const StaffList = lazy(() => import('./pages/system/StaffList'));
 
 // Reports Pages
-import ReportsCenter from './pages/reports/ReportsCenter';
-import SalesReports from './pages/reports/SalesReports';
-import InventoryReports from './pages/reports/InventoryReports';
-import PaymentReports from './pages/reports/PaymentReports';
-import GSTReports from './pages/reports/GSTReports';
-import PurchaseReports from './pages/reports/PurchaseReports';
-import ExpenseReports from './pages/reports/ExpenseReports';
+const ReportsCenter = lazy(() => import('./pages/reports/ReportsCenter'));
+const SalesReports = lazy(() => import('./pages/reports/SalesReports'));
+const InventoryReports = lazy(() => import('./pages/reports/InventoryReports'));
+const PaymentReports = lazy(() => import('./pages/reports/PaymentReports'));
+const GSTReports = lazy(() => import('./pages/reports/GSTReports'));
+const PurchaseReports = lazy(() => import('./pages/reports/PurchaseReports'));
+const ExpenseReports = lazy(() => import('./pages/reports/ExpenseReports'));
 
 // Helper to redirect authenticated users away from auth pages
 const AuthRoute = ({ children }) => {
@@ -80,6 +80,7 @@ const AppFallback = () => {
 
 function AppRoutes() {
   return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
     <Routes>
       {/* Public Auth Routes */}
       <Route path="/login" element={<AuthRoute><Login /></AuthRoute>} />
@@ -150,6 +151,7 @@ function AppRoutes() {
       {/* Catch-all outside protected area */}
       <Route path="*" element={<AppFallback />} />
     </Routes>
+    </Suspense>
   );
 }
 

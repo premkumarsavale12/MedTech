@@ -21,7 +21,7 @@ export const AuthProvider = ({ children }) => {
             tenantDatabaseName: res.data.tenantDatabaseName,
             activeBusinessId: res.data.activeBusinessId,
           });
-        } catch (error) {
+        } catch {
           localStorage.removeItem('token');
           setUser(null);
         }
@@ -43,7 +43,7 @@ export const AuthProvider = ({ children }) => {
       });
       toast.success(res.message);
       return res.data.user;
-    } catch (error) {
+    } catch {
       // Error is handled by axios interceptor
       return false;
     }
@@ -60,7 +60,7 @@ export const AuthProvider = ({ children }) => {
       });
       toast.success(res.message);
       return res.data.business;
-    } catch (error) {
+    } catch {
       return null;
     }
   };
@@ -76,7 +76,7 @@ export const AuthProvider = ({ children }) => {
       });
       toast.success(res.message);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   };
@@ -84,12 +84,14 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       await axios.post('/auth/logout');
+      toast.success('Logged out successfully');
     } catch (error) {
-      console.log('Logout error', error);
+      if (error.response?.status !== 401) {
+        toast.error('Could not confirm logout with the server. A copied token may remain valid until the server confirms revocation.');
+      }
     } finally {
       localStorage.removeItem('token');
       setUser(null);
-      toast.success('Logged out successfully');
     }
   };
 
@@ -98,7 +100,7 @@ export const AuthProvider = ({ children }) => {
       const res = await axios.post('/auth/change-password', data);
       toast.success(res.message);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   };

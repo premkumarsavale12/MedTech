@@ -103,8 +103,14 @@ export const login = async (req, res, next) => {
 
     }
 
-    user.sessionVersion += 1;
-    await user.save({ validateBeforeSave: false });
+    user = await User.findByIdAndUpdate(
+      user._id,
+      { $inc: { sessionVersion: 1 } },
+      { new: true, runValidators: false }
+    ).select('+password +sessionVersion');
+    if (!user) {
+      throw new ApiError(401, 'User account is no longer available');
+    }
 
     const activeBusinessId = user.businessId || null;
     const token = generateToken(user, activeBusinessId);
@@ -133,7 +139,14 @@ export const login = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    await User.findByIdAndUpdate(req.user._id, { $inc: { sessionVersion: 1 } });
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $inc: { sessionVersion: 1 } },
+      { new: true, runValidators: false }
+    ).select('+sessionVersion');
+    if (!user) {
+      throw new ApiError(401, 'User account is no longer available');
+    }
     res.status(200).json(new ApiResponse(200, {}, 'Logged out successfully'));
   } catch (error) {
     next(error);
