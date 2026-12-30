@@ -1,12 +1,82 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Bot, X, Maximize2, Sparkles } from 'lucide-react';
 import ChatInterface from './ChatInterface';
 
 const FloatingChatbot = () => {
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState(null);
+  const widgetRef = useRef(null);
+  const dragRef = useRef(null);
+  const suppressClickRef = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const clampPosition = (left, top, width, height) => ({
+    left: Math.max(8, Math.min(left, window.innerWidth - width - 8)),
+    top: Math.max(8, Math.min(top, window.innerHeight - height - 8))
+  });
+
+  const startDrag = (event) => {
+    if (
+      event.button !== 0 ||
+      (event.currentTarget.tagName !== 'BUTTON' && event.target.closest('button'))
+    ) {
+      return;
+    }
+
+    const bounds = widgetRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: bounds.left,
+      top: bounds.top,
+      width: bounds.width,
+      height: bounds.height,
+      moved: false
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveDrag = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.moved && Math.abs(deltaX) < 4 && Math.abs(deltaY) < 4) return;
+
+    drag.moved = true;
+    setPosition(
+      clampPosition(drag.left + deltaX, drag.top + deltaY, drag.width, drag.height)
+    );
+  };
+
+  const endDrag = (event) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    suppressClickRef.current = dragRef.current.moved;
+    dragRef.current = null;
+  };
+
+  useEffect(() => {
+    if (!position || !widgetRef.current) return undefined;
+
+    const keepInViewport = () => {
+      const bounds = widgetRef.current?.getBoundingClientRect();
+      if (!bounds) return;
+      const next = clampPosition(position.left, position.top, bounds.width, bounds.height);
+      if (next.left !== position.left || next.top !== position.top) {
+        setPosition(next);
+      }
+    };
+
+    keepInViewport();
+    window.addEventListener('resize', keepInViewport);
+    return () => window.removeEventListener('resize', keepInViewport);
+  }, [open, position]);
 
   // Hide floating widget on the dedicated full-page assistant route
   if (location.pathname === '/assistant') {
@@ -14,11 +84,22 @@ const FloatingChatbot = () => {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40">
+    <div
+      ref={widgetRef}
+      className={`fixed z-40 ${position ? '' : 'bottom-4 right-4 sm:bottom-5 sm:right-5'}`}
+      style={position ? { left: position.left, top: position.top } : undefined}
+    >
       {open ? (
         <div className="w-[calc(100vw-2rem)] sm:w-[410px] h-[540px] max-h-[82dvh] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shrink-0">
+          <div
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shrink-0 cursor-pointer touch-none"
+            title="Drag to move"
+          >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
                 <Bot className="w-4 h-4 text-white" />
@@ -66,9 +147,21 @@ const FloatingChatbot = () => {
       ) : (
         <button
           type="button"
-          onClick={() => setOpen(true)}
-          className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300"
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onClick={(event) => {
+            if (suppressClickRef.current) {
+              suppressClickRef.current = false;
+              event.preventDefault();
+              return;
+            }
+            setOpen(true);
+          }}
+          className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300 cursor-pointer touch-none"
           aria-label="Open Medicare Smart AI Chatbot"
+          title="Click to open or drag to move"
         >
           <div className="relative">
             <Bot className="w-5 h-5" />
