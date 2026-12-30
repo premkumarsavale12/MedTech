@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Bot, Sparkles, Pill, Languages, ShieldCheck, MessageSquarePlus } from 'lucide-react';
+import { Sparkles, Pill, Languages, ShieldCheck, MessageSquarePlus } from 'lucide-react';
 import ChatInterface from '../../components/chatbot/ChatInterface';
 
 const TOPIC_TEMPLATES = [
@@ -49,9 +49,11 @@ const SmartAssistant = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-            <span className="p-1.5 rounded-xl bg-blue-600 text-white">
-              <Bot className="w-5 h-5" />
-            </span>
+            <img
+              src="/chatbot-robot.png"
+              alt=""
+              className="chatbot-page-avatar w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 object-contain"
+            />
             Medicare Smart AI Assistant
           </h1>
           <p className="text-xs text-gray-500 mt-1">

@@ -5,3 +5,100 @@
     @apply bg-gray-50 text-gray-900;
   }
 }
+
+.chatbot-robot-avatar {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  isolation: isolate;
+}
+
+.chatbot-robot-avatar--launcher {
+  width: 48px;
+  height: 48px;
+}
+
+.chatbot-robot-avatar--header {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.chatbot-robot-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.chatbot-robot-base {
+  z-index: 1;
+  animation: chatbot-robot-bob 2.8s ease-in-out infinite;
+}
+
+.chatbot-robot-head {
+  z-index: 3;
+  clip-path: polygon(31% 12%, 70% 12%, 79% 38%, 72% 49%, 28% 49%, 21% 38%);
+  transform-origin: 50% 46%;
+  animation: chatbot-head-nod 3.2s ease-in-out infinite;
+}
+
+.chatbot-robot-right-hand {
+  z-index: 4;
+  clip-path: polygon(67% 44%, 84% 43%, 92% 51%, 90% 63%, 78% 68%, 68% 61%);
+  transform-origin: 67% 59%;
+  animation: chatbot-right-hand-rotate 1.6s ease-in-out infinite;
+}
+
+.chatbot-robot-left-hand {
+  z-index: 4;
+  clip-path: polygon(13% 55%, 27% 58%, 31% 77%, 27% 88%, 17% 88%, 10% 76%);
+  transform-origin: 27% 60%;
+  animation: chatbot-left-hand-rotate 1.6s ease-in-out infinite;
+}
+
+.chatbot-page-avatar {
+  transform-origin: 50% 85%;
+  animation: chatbot-head-nod 3.2s ease-in-out infinite;
+}
+
+@keyframes chatbot-robot-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.015); }
+}
+
+@keyframes chatbot-head-nod {
+  0%, 74%, 100% { transform: rotate(0deg) translateY(0); }
+  82% { transform: rotate(-4deg) translateY(-1px); }
+  90% { transform: rotate(4deg) translateY(-1px); }
+}
+
+@keyframes chatbot-right-hand-rotate {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-18deg) translateY(-1px); }
+  50% { transform: rotate(18deg) translateY(-1px); }
+  75% { transform: rotate(-10deg); }
+}
+
+@keyframes chatbot-left-hand-rotate {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(18deg) translateY(-1px); }
+  50% { transform: rotate(-18deg) translateY(-1px); }
+  75% { transform: rotate(10deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chatbot-robot-base,
+  .chatbot-robot-head,
+  .chatbot-robot-right-hand,
+  .chatbot-robot-left-hand,
+  .chatbot-page-avatar {
+    animation: none;
+  }
+}

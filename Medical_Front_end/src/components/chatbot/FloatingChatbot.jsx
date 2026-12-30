@@ -1,7 +1,39 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bot, X, Maximize2, Sparkles } from 'lucide-react';
+import { X, Maximize2, Sparkles } from 'lucide-react';
 import ChatInterface from './ChatInterface';
+
+const AnimatedRobotAvatar = ({ compact = false }) => (
+  <span
+    className={`chatbot-robot-avatar ${compact ? 'chatbot-robot-avatar--header' : 'chatbot-robot-avatar--launcher'}`}
+    aria-hidden="true"
+  >
+    <img
+      src="/chatbot-robot.png"
+      alt=""
+      className="chatbot-robot-base"
+      draggable="false"
+    />
+    <img
+      src="/chatbot-robot.png"
+      alt=""
+      className="chatbot-robot-head"
+      draggable="false"
+    />
+    <img
+      src="/chatbot-robot.png"
+      alt=""
+      className="chatbot-robot-right-hand"
+      draggable="false"
+    />
+    <img
+      src="/chatbot-robot.png"
+      alt=""
+      className="chatbot-robot-left-hand"
+      draggable="false"
+    />
+  </span>
+);
 
 const FloatingChatbot = () => {
   const [open, setOpen] = useState(false);
@@ -101,9 +133,7 @@ const FloatingChatbot = () => {
             title="Drag to move"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4 text-white" />
-              </div>
+              <AnimatedRobotAvatar compact />
               <div className="min-w-0">
                 <h3 className="text-xs sm:text-sm font-bold leading-tight truncate flex items-center gap-1">
                   Medicare Smart AI
@@ -159,12 +189,12 @@ const FloatingChatbot = () => {
             }
             setOpen(true);
           }}
-          className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300 cursor-pointer touch-none"
+          className="group flex items-center gap-2 px-2.5 py-2 pr-4 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300 cursor-pointer touch-none"
           aria-label="Open Medicare Smart AI Chatbot"
           title="Click to open or drag to move"
         >
-          <div className="relative">
-            <Bot className="w-5 h-5" />
+          <div className="relative w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-inner overflow-hidden">
+            <AnimatedRobotAvatar />
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-blue-600" />
           </div>
           <span className="text-xs font-semibold tracking-wide hidden sm:inline">
