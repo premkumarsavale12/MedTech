@@ -189,11 +189,11 @@ const FloatingChatbot = () => {
             }
             setOpen(true);
           }}
-          className="group flex items-center gap-2 px-2.5 py-2 pr-4 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300 cursor-pointer touch-none"
+          className="group flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 p-1.5 text-white shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300 cursor-pointer touch-none sm:h-auto sm:w-auto sm:justify-start sm:gap-2 sm:py-2 sm:pl-2.5 sm:pr-4"
           aria-label="Open Medicare Smart AI Chatbot"
           title="Click to open or drag to move"
         >
-          <div className="relative w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-inner overflow-hidden">
+          <div className="relative h-14 w-14 rounded-full bg-white flex items-center justify-center shadow-inner overflow-hidden sm:h-12 sm:w-12">
             <AnimatedRobotAvatar />
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-blue-600" />
           </div>
