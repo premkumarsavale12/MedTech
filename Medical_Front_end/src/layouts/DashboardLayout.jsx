@@ -22,7 +22,7 @@ const DashboardLayout = () => {
       <div className="flex flex-col flex-1 overflow-hidden min-w-0">
         <Navbar onToggleSidebar={() => setSidebarOpen(prev => !prev)} />
 
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 print:overflow-visible print:p-0 print:h-auto">
           <Outlet />
         </main>
       </div>

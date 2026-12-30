@@ -329,3 +329,45 @@
     animation: none !important;
   }
 }
+
+.thermal-receipt {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.thermal-receipt--80mm {
+  width: 80mm;
+  max-width: 100%;
+}
+
+.thermal-receipt--58mm {
+  width: 58mm;
+  max-width: 100%;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  .invoice-print-wrapper {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .thermal-receipt--80mm {
+    width: 80mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 3mm !important;
+    margin: 0 auto !important;
+  }
+
+  .thermal-receipt--58mm {
+    width: 58mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2mm !important;
+    margin: 0 auto !important;
+  }
+}

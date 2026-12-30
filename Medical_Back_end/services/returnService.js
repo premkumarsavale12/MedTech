@@ -3,6 +3,8 @@ import Sequence from '../models/Sequence.js';
 import SalesReturn from '../models/SalesReturn.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
+import Customer from '../models/Customer.js';
+import LedgerTransaction from '../models/LedgerTransaction.js';
 import { ApiError } from '../utils/apiError.js';
 import { applyStockChangeAcrossGodowns, restoreGodownStock } from './godownStockService.js';
 
@@ -139,13 +141,16 @@ export const processSalesReturn = async ({ businessId, userId, returnData, prefi
       }
     }
 
+    const effectiveCustomerId = customerId || sourceSale?.customerId || null;
+    const effectiveCustomerName = customerName || sourceSale?.customerName || 'Walk-in Customer';
+
     const [salesReturn] = await SalesReturn.create([{
       businessId,
       returnNumber,
       saleId: saleId || null,
       invoiceNumber: invoiceNumber || '',
-      customerId: customerId || null,
-      customerName: customerName || 'Walk-in Customer',
+      customerId: effectiveCustomerId,
+      customerName: effectiveCustomerName,
       items: returnItems,
       grandTotal: parseFloat(grandTotal.toFixed(2)),
       refundAmount: parseFloat(refundAmount.toFixed(2)),
@@ -172,7 +177,34 @@ export const processSalesReturn = async ({ businessId, userId, returnData, prefi
       }
     }
 
-    // Manual customer entry is used; no customer receivable module is required.
+    if (effectiveCustomerId) {
+      const customer = await Customer.findOne({ _id: effectiveCustomerId, businessId }).session(session);
+      if (customer) {
+        const creditReduction = refundMode === 'credit_adjust'
+          ? parseFloat(grandTotal.toFixed(2))
+          : Math.max(0, parseFloat((grandTotal - refundAmount).toFixed(2)));
+        const prevBalance = customer.outstandingBalance || 0;
+        const newBalance = Math.max(0, parseFloat((prevBalance - creditReduction).toFixed(2)));
+        customer.outstandingBalance = newBalance;
+        await customer.save({ session });
+
+        await LedgerTransaction.create([{
+          businessId,
+          partyType: 'Customer',
+          partyId: customer._id,
+          customerId: customer._id,
+          type: 'RETURN',
+          debit: 0,
+          credit: creditReduction,
+          balance: newBalance,
+          referenceId: salesReturn._id,
+          referenceType: 'SalesReturn',
+          referenceNumber: returnNumber,
+          notes: `Sales Return ${returnNumber}${reason ? `: ${reason}` : ''}`,
+          createdBy: userId
+        }], { session });
+      }
+    }
     await session.commitTransaction();
     session.endSession();
     return salesReturn;

@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import Sequence from '../models/Sequence.js';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
+import Customer from '../models/Customer.js';
+import LedgerTransaction from '../models/LedgerTransaction.js';
 import { ApiError } from '../utils/apiError.js';
 import { applyStockChangeAcrossGodowns, restoreGodownStock } from './godownStockService.js';
 
@@ -47,8 +49,10 @@ export const processSale = async ({
       customerId,
       customerName,
       customerMobile,
+      customerEmail,
       doctorName,
       customerGstin,
+      customerAddress,
       items,
       invoiceDiscount = 0,
       invoiceDiscountPercent = 0,
@@ -58,6 +62,12 @@ export const processSale = async ({
       isIGST = false,
       heldInvoiceId
     } = cartData;
+
+    let customer = null;
+    if (customerId) {
+      customer = await Customer.findOne({ _id: customerId, businessId }).session(session);
+      if (!customer) throw new ApiError(404, 'Customer not found');
+    }
 
     let heldInvoice = null;
     if (heldInvoiceId) {
@@ -140,8 +150,8 @@ export const processSale = async ({
     const taxableAmount = subTotal - totalItemDiscount - invoiceDiscount;
     const totalTax = totalCgst + totalSgst + totalIgst + totalCess;
     const grandTotal = parseFloat((taxableAmount + totalTax + roundOff).toFixed(2));
-    const amountPaid = payments.reduce((sum, p) => sum + p.amount, 0);
-    const amountDue = parseFloat((grandTotal - amountPaid).toFixed(2));
+    const amountPaid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const amountDue = Math.max(0, parseFloat((grandTotal - amountPaid).toFixed(2)));
 
     let paymentStatus = 'paid';
     if (amountDue > 0 && amountPaid === 0) paymentStatus = 'credit';
@@ -151,11 +161,13 @@ export const processSale = async ({
       businessId,
       invoiceNumber,
       invoiceDate: new Date(),
-      customerId: customerId || null,
-      customerName: customerName || 'Walk-in Customer',
-      customerMobile: customerMobile || '',
-      doctorName: doctorName || '',
-      customerGstin: customerGstin || '',
+      customerId: customer ? customer._id : null,
+      customerName: customerName?.trim() || customer?.name || 'Walk-in Customer',
+      customerMobile: customerMobile?.trim() || customer?.mobile || '',
+      customerEmail: customerEmail?.trim() || customer?.email || '',
+      doctorName: doctorName?.trim() || customer?.doctorName || '',
+      customerGstin: customerGstin?.trim() || customer?.gstin || '',
+      customerAddress: customerAddress?.trim() || customer?.address || '',
       items: saleItems,
       subTotal: parseFloat(subTotal.toFixed(2)),
       totalDiscount: parseFloat((totalItemDiscount + invoiceDiscount).toFixed(2)),
@@ -196,6 +208,29 @@ export const processSale = async ({
     }
     sale.markModified('items');
     await sale.save({ session });
+
+    if (customer) {
+      const prevBalance = customer.outstandingBalance || 0;
+      const newBalance = parseFloat((prevBalance + amountDue).toFixed(2));
+      customer.outstandingBalance = newBalance;
+      await customer.save({ session });
+
+      await LedgerTransaction.create([{
+        businessId,
+        partyType: 'Customer',
+        partyId: customer._id,
+        customerId: customer._id,
+        type: 'INVOICE',
+        debit: grandTotal,
+        credit: Math.min(grandTotal, parseFloat(amountPaid.toFixed(2))),
+        balance: newBalance,
+        referenceId: sale._id,
+        referenceType: 'Sale',
+        referenceNumber: invoiceNumber,
+        notes: `Sale Invoice ${invoiceNumber}`,
+        createdBy: userId
+      }], { session });
+    }
 
     if (heldInvoice) await heldInvoice.deleteOne({ session });
 
@@ -251,12 +286,21 @@ export const updateSale = async ({ saleId, businessId, userId, cartData }) => {
       });
     }
 
+    const oldCustomerId = sale.customerId ? String(sale.customerId) : null;
+    const oldAmountDue = Math.max(0, Number(sale.amountDue) || 0);
+
     const {
-      customerId, customerName, customerMobile, doctorName, customerGstin,
+      customerId, customerName, customerMobile, customerEmail, doctorName, customerGstin, customerAddress,
       items, invoiceDiscount = 0, invoiceDiscountPercent = 0, roundOff = 0,
       payments = [], notes = '', isIGST = false
     } = cartData;
     if (!Array.isArray(items) || items.length === 0) throw new ApiError(400, 'At least one item is required');
+
+    let newCustomer = null;
+    if (customerId) {
+      newCustomer = await Customer.findOne({ _id: customerId, businessId }).session(session);
+      if (!newCustomer) throw new ApiError(404, 'Customer not found');
+    }
 
     let subTotal = 0;
     let totalItemDiscount = 0;
@@ -302,12 +346,17 @@ export const updateSale = async ({ saleId, businessId, userId, cartData }) => {
     const totalTax = totalCgst + totalSgst + totalIgst + totalCess;
     const grandTotal = parseFloat((taxableAmount + totalTax + roundOff).toFixed(2));
     const amountPaid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-    const amountDue = parseFloat((grandTotal - amountPaid).toFixed(2));
+    const amountDue = Math.max(0, parseFloat((grandTotal - amountPaid).toFixed(2)));
     const paymentStatus = amountDue > 0 ? (amountPaid === 0 ? 'credit' : 'partial') : 'paid';
 
     Object.assign(sale, {
-      customerId: customerId || null, customerName: customerName || 'Walk-in Customer',
-      customerMobile: customerMobile || '', doctorName: doctorName || '', customerGstin: customerGstin || '',
+      customerId: newCustomer ? newCustomer._id : null,
+      customerName: customerName?.trim() || newCustomer?.name || 'Walk-in Customer',
+      customerMobile: customerMobile?.trim() || newCustomer?.mobile || '',
+      customerEmail: customerEmail?.trim() || newCustomer?.email || '',
+      doctorName: doctorName?.trim() || newCustomer?.doctorName || '',
+      customerGstin: customerGstin?.trim() || newCustomer?.gstin || '',
+      customerAddress: customerAddress?.trim() || newCustomer?.address || '',
       items: saleItems, subTotal: parseFloat(subTotal.toFixed(2)),
       totalDiscount: parseFloat((totalItemDiscount + invoiceDiscount).toFixed(2)),
       invoiceDiscount: parseFloat(invoiceDiscount), invoiceDiscountPercent,
@@ -338,6 +387,56 @@ export const updateSale = async ({ saleId, businessId, userId, cartData }) => {
 
     sale.markModified('items');
     await sale.save({ session });
+
+    const newCustomerId = newCustomer ? String(newCustomer._id) : null;
+    if (oldCustomerId && oldCustomerId !== newCustomerId && oldAmountDue > 0) {
+      const oldCustomer = await Customer.findOne({ _id: oldCustomerId, businessId }).session(session);
+      if (oldCustomer) {
+        const nextBal = Math.max(0, parseFloat(((oldCustomer.outstandingBalance || 0) - oldAmountDue).toFixed(2)));
+        oldCustomer.outstandingBalance = nextBal;
+        await oldCustomer.save({ session });
+        await LedgerTransaction.create([{
+          businessId,
+          partyType: 'Customer',
+          partyId: oldCustomer._id,
+          customerId: oldCustomer._id,
+          type: 'ADJUSTMENT',
+          debit: 0,
+          credit: oldAmountDue,
+          balance: nextBal,
+          referenceId: sale._id,
+          referenceType: 'Sale',
+          referenceNumber: sale.invoiceNumber,
+          notes: `Invoice ${sale.invoiceNumber} reassigned`,
+          createdBy: userId
+        }], { session });
+      }
+    }
+
+    if (newCustomer) {
+      const delta = newCustomerId === oldCustomerId ? (amountDue - oldAmountDue) : amountDue;
+      if (delta !== 0) {
+        const nextBal = Math.max(0, parseFloat(((newCustomer.outstandingBalance || 0) + delta).toFixed(2)));
+        newCustomer.outstandingBalance = nextBal;
+        await newCustomer.save({ session });
+        await LedgerTransaction.create([{
+          businessId,
+          partyType: 'Customer',
+          partyId: newCustomer._id,
+          customerId: newCustomer._id,
+          type: 'ADJUSTMENT',
+          debit: delta > 0 ? parseFloat(delta.toFixed(2)) : 0,
+          credit: delta < 0 ? parseFloat(Math.abs(delta).toFixed(2)) : 0,
+          balance: nextBal,
+          referenceId: sale._id,
+          referenceType: 'Sale',
+          referenceNumber: sale.invoiceNumber,
+          notes: `Updated Invoice ${sale.invoiceNumber}`,
+          createdBy: userId
+        }], { session });
+      }
+    }
+
     await session.commitTransaction();
     session.endSession();
     return sale;

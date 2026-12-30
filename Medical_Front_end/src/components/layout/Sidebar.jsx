@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  Home, ShoppingCart, FileText, RotateCcw, FileSpreadsheet, Truck, PlusCircle, Package, Activity, Users, CreditCard, DollarSign, Receipt, BarChart2, Shield, Settings, ChevronLeft, ChevronRight, X, Bot
+  Home, ShoppingCart, FileText, RotateCcw, FileSpreadsheet, Truck, PlusCircle, Package, Activity, Users, CreditCard, DollarSign, Receipt, BarChart2, Shield, Settings, ChevronLeft, ChevronRight, X, Bot, Tags, UserCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import axios from '../../utils/axios';
@@ -20,6 +20,7 @@ const baseSections = [
       { name: 'New Sale (POS)', icon: ShoppingCart, path: '/sales/new' },
       { name: 'Sales Invoices', icon: FileText, path: '/sales' },
       { name: 'Sales Returns', icon: RotateCcw, path: '/sales/returns' },
+      { name: 'Customers', icon: UserCheck, path: '/customers' },
       { name: 'Quotations & Orders', icon: FileSpreadsheet, path: '/documents' }
     ]
   },
@@ -37,7 +38,8 @@ const baseSections = [
     items: [
       { name: 'Products', icon: Package, path: '/inventory/products' },
       { name: 'Stock Movement', icon: Activity, path: '/inventory/movements' },
-      { name: 'Godowns & Transfers', icon: Package, path: '/inventory/godowns' }
+      { name: 'Godowns & Transfers', icon: Package, path: '/inventory/godowns' },
+      { name: 'Categories, Brands & Units', icon: Tags, path: '/inventory/masters' }
     ]
   },
   {
@@ -102,7 +104,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
       <aside
         className={[
           // Base styles
-          'fixed inset-y-0 left-0 lg:relative z-40 lg:z-auto flex flex-col h-full bg-gray-950 text-gray-300 border-r border-gray-800 select-none transition-all duration-300 ease-in-out overflow-hidden',
+          'fixed inset-y-0 left-0 lg:relative z-40 lg:z-auto flex flex-col h-full bg-gray-950 text-gray-300 border-r border-gray-800 select-none transition-all duration-300 ease-in-out overflow-hidden print:hidden',
           // Mobile: slide in/out
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
           // Desktop: collapsed = w-16, expanded = w-64; Mobile drawer is always w-64

@@ -19,9 +19,17 @@ const ProductList = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [categories, setCategories] = useState([]);
   const [stockStatus, setStockStatus] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+
+  useEffect(() => {
+    axios.get('/catalog/categories')
+      .then((res) => setCategories(res.data?.categories || []))
+      .catch(() => setCategories([]));
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -40,7 +48,7 @@ const ProductList = () => {
     try {
       setLoading(true);
       const res = await axios.get('/products', {
-        params: { page, limit: 10, search, stockStatus }
+        params: { page, limit: 10, search, categoryId, stockStatus }
       });
       setProducts(res.data.products);
       setTotalPages(res.data.totalPages);
@@ -56,7 +64,7 @@ const ProductList = () => {
       fetchProducts();
     }, 500);
     return () => clearTimeout(delayDebounce);
-  }, [search, stockStatus, page]);
+  }, [search, categoryId, stockStatus, page]);
 
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
@@ -156,6 +164,25 @@ const ProductList = () => {
         <div>
           <p className="font-medium text-gray-900">{row.name}</p>
           <p className="text-xs text-gray-500">SKU: {row.sku} {row.barcode && `| ${row.barcode}`}</p>
+          {(row.categoryId?.name || row.brandId?.name || row.unitId?.shortName) && (
+            <div className="flex flex-wrap gap-1 mt-1">
+              {row.categoryId?.name && (
+                <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-medium">
+                  {row.categoryId.name}
+                </span>
+              )}
+              {row.brandId?.name && (
+                <span className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 text-[10px] font-medium">
+                  {row.brandId.name}
+                </span>
+              )}
+              {row.unitId?.shortName && (
+                <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px] font-medium">
+                  {row.unitId.shortName}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )
     },
@@ -237,6 +264,18 @@ const ProductList = () => {
       <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-4">
         <div className="w-full sm:w-1/3">
           <SearchFilter value={search} onChange={setSearch} placeholder="Search by Name, SKU, Barcode..." />
+        </div>
+        <div className="w-full sm:w-1/4">
+          <select
+            value={categoryId}
+            onChange={(e) => { setCategoryId(e.target.value); setPage(1); }}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white text-xs"
+          >
+            <option value="">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat._id} value={cat._id}>{cat.name}</option>
+            ))}
+          </select>
         </div>
         <div className="w-full sm:w-1/4">
           <select

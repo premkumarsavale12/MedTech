@@ -2,6 +2,8 @@ import { processSale, updateSale as updateSaleService } from '../services/salesS
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import Business from '../models/Business.js';
+import Customer from '../models/Customer.js';
+import LedgerTransaction from '../models/LedgerTransaction.js';
 import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
@@ -105,10 +107,16 @@ export const getSaleById = async (req, res, next) => {
     const { id } = req.params;
     const businessId = req.user.businessId;
     const sale = await Sale.findOne({ _id: id, businessId })
-      .populate({ path: 'createdBy', select: 'name', model: User });
+      .populate({ path: 'createdBy', select: 'name', model: User })
+      .populate({ path: 'customerId', select: 'name mobile email gstin address city state pincode' })
+      .lean();
 
     if (!sale) throw new ApiError(404, 'Sale not found');
-    res.status(200).json(new ApiResponse(200, { sale }, 'Sale retrieved'));
+    const business = await Business.findById(businessId)
+      .select('businessName medicalName mobile email address city state pincode gstin pan termsAndConditions logo signature')
+      .lean();
+
+    res.status(200).json(new ApiResponse(200, { sale, business: business || null }, 'Sale retrieved'));
   } catch (error) {
     next(error);
   }
@@ -117,11 +125,19 @@ export const getSaleById = async (req, res, next) => {
 export const getPublicSaleById = async (req, res, next) => {
   try {
     const sale = await Sale.findById(req.params.id)
-      .select('-businessId -createdBy')
+      .populate({ path: 'customerId', select: 'name mobile email gstin address city state pincode' })
+      .select('-createdBy')
       .lean();
 
     if (!sale) throw new ApiError(404, 'Sale not found');
-    res.status(200).json(new ApiResponse(200, { sale }, 'Sale retrieved'));
+    const business = sale.businessId
+      ? await Business.findById(sale.businessId)
+        .select('businessName medicalName mobile email address city state pincode gstin termsAndConditions logo signature')
+        .lean()
+      : null;
+    delete sale.businessId;
+
+    res.status(200).json(new ApiResponse(200, { sale, business: business || null }, 'Sale retrieved'));
   } catch (error) {
     next(error);
   }
@@ -158,12 +174,40 @@ export const cancelSale = async (req, res, next) => {
       }
     }
 
+    const wasActive = sale.status === 'active';
+    const dueToReverse = wasActive ? Math.max(0, Number(sale.amountDue) || 0) : 0;
+
     sale.status = 'cancelled';
     sale.paymentStatus = 'cancelled';
     sale.cancelledAt = new Date();
     sale.cancelledBy = req.user._id;
     sale.cancelReason = cancelReason || 'No reason provided';
     await sale.save({ session });
+
+    if (sale.customerId && dueToReverse > 0) {
+      const customer = await Customer.findOne({ _id: sale.customerId, businessId }).session(session);
+      if (customer) {
+        const nextBalance = Math.max(0, parseFloat(((customer.outstandingBalance || 0) - dueToReverse).toFixed(2)));
+        customer.outstandingBalance = nextBalance;
+        await customer.save({ session });
+
+        await LedgerTransaction.create([{
+          businessId,
+          partyType: 'Customer',
+          partyId: customer._id,
+          customerId: customer._id,
+          type: 'RETURN',
+          debit: 0,
+          credit: dueToReverse,
+          balance: nextBalance,
+          referenceId: sale._id,
+          referenceType: 'Sale',
+          referenceNumber: sale.invoiceNumber,
+          notes: `Cancelled Invoice ${sale.invoiceNumber}`,
+          createdBy: req.user._id
+        }], { session });
+      }
+    }
 
     await session.commitTransaction();
     session.endSession();
@@ -247,6 +291,7 @@ export const searchProductsForPOS = async (req, res, next) => {
     }
 
     const products = await Product.find(query)
+      .populate('unitId', 'name shortName')
       .limit(20)
       .sort({ name: 1 })
       .select('name sku barcode sellingPrice purchasePrice mrp gstRate currentStock unitId');

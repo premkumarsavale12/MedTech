@@ -52,9 +52,10 @@ const saleSchema = new mongoose.Schema({
   ewayBillDate: { type: Date },
   vehicleNumber: { type: String },
 
-  customerId: { type: mongoose.Schema.Types.ObjectId },
+  customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
   customerName: { type: String, default: 'Walk-in Customer' },
   customerMobile: { type: String },
+  customerEmail: { type: String, default: '' },
   doctorName: { type: String },
   customerGstin: { type: String },
   customerAddress: { type: String },

@@ -5,6 +5,23 @@ import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import { applyStockChangeAcrossGodowns } from '../services/godownStockService.js';
 
+const OPTIONAL_REF_FIELDS = ['categoryId', 'subCategoryId', 'brandId', 'unitId', 'godownId'];
+
+const normalizeOptionalRefs = (payload) => {
+  const normalized = { ...payload };
+  for (const field of OPTIONAL_REF_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(normalized, field)) {
+      const value = normalized[field];
+      if (!value) {
+        normalized[field] = null;
+      } else if (typeof value === 'object' && value._id) {
+        normalized[field] = value._id;
+      }
+    }
+  }
+  return normalized;
+};
+
 export const createProduct = async (req, res, next) => {
   const session = await mongoose.startSession();
   let product;
@@ -12,7 +29,7 @@ export const createProduct = async (req, res, next) => {
     const businessId = req.user.businessId;
     if (!businessId) throw new ApiError(400, 'User is not linked to a business');
 
-    const productData = { ...req.body, businessId, currentStock: 0 };
+    const productData = normalizeOptionalRefs({ ...req.body, businessId, currentStock: 0 });
     const openingStock = Number(productData.openingStock || 0);
     if (!Number.isFinite(openingStock) || openingStock < 0) {
       throw new ApiError(400, 'Opening stock must be a non-negative number');
@@ -45,7 +62,7 @@ export const getProducts = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
     const {
-      page = 1, limit = 10, search, categoryId, stockStatus
+      page = 1, limit = 10, search, categoryId, brandId, stockStatus
     } = req.query;
 
     const query = { businessId };
@@ -58,6 +75,7 @@ export const getProducts = async (req, res, next) => {
       ];
     }
     if (categoryId) query.categoryId = categoryId;
+    if (brandId) query.brandId = brandId;
     if (stockStatus === 'low') query.$expr = { $lte: ['$currentStock', '$minimumStock'] };
     if (stockStatus === 'out') query.currentStock = { $lte: 0 };
 
@@ -88,7 +106,8 @@ export const updateProduct = async (req, res, next) => {
     const { id } = req.params;
     const businessId = req.user.businessId;
 
-    const { currentStock, openingStock, ...updateData } = req.body;
+    const { currentStock, openingStock, ...rawUpdateData } = req.body;
+    const updateData = normalizeOptionalRefs(rawUpdateData);
     const product = await Product.findOne({ _id: id, businessId }).session(session);
 
     if (!product) throw new ApiError(404, 'Product not found');

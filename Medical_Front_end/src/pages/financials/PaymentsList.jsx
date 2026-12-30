@@ -52,9 +52,13 @@ const PaymentsList = () => {
       };
       fetchSuppliers();
     } else {
-      setParties([]);
-      setPartyName('');
-      setPartyMobile('');
+      const fetchCustomers = async () => {
+        try {
+          const res = await api.get('/customers', { params: { limit: 100 } });
+          setParties(res.data.customers || []);
+        } catch { setParties([]); }
+      };
+      fetchCustomers();
     }
   }, [showModal, activeTab]);
 
@@ -103,15 +107,24 @@ const PaymentsList = () => {
 
     setSubmitting(true);
     try {
+      const selectedCustomer = activeTab === 'RECEIPT' && selectedPartyId
+        ? parties.find(p => p._id === selectedPartyId)
+        : null;
+      const selectedSupplier = activeTab === 'PAYMENT' && selectedPartyId
+        ? parties.find(p => p._id === selectedPartyId)
+        : null;
+
       const payload = {
         type: activeTab,
         partyType: activeTab === 'RECEIPT' ? 'Customer' : 'Supplier',
-        partyId: activeTab === 'RECEIPT' ? null : selectedPartyId,
-        partyName: activeTab === 'RECEIPT' ? (partyName.trim() || 'Walk-in Customer') : (selectedPartyId ? parties.find(p => p._id === selectedPartyId)?.name : ''),
+        partyId: selectedPartyId || null,
+        partyName: activeTab === 'RECEIPT'
+          ? (selectedCustomer?.name || partyName.trim() || 'Walk-in Customer')
+          : (selectedSupplier?.name || ''),
         amount: parseFloat(amount),
         paymentMode,
         referenceNumber,
-        notes: notes || (activeTab === 'RECEIPT' ? `Receipt from ${partyName || 'customer'}` : '')
+        notes: notes || (activeTab === 'RECEIPT' ? `Receipt from ${selectedCustomer?.name || partyName || 'customer'}` : '')
       };
 
       const res = editingPayment
@@ -233,17 +246,44 @@ const PaymentsList = () => {
             </div>
             <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1">
               {activeTab === 'RECEIPT' ? (
-                <div>
-                  <label className="block text-gray-600 font-medium mb-1">Customer Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={partyName}
-                    onChange={e => setPartyName(e.target.value)}
-                    placeholder="Enter customer name"
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg"
-                  />
-                </div>
+                <>
+                  <div>
+                    <label className="block text-gray-600 font-medium mb-1">Registered Customer (Optional)</label>
+                    <select
+                      value={selectedPartyId}
+                      onChange={e => {
+                        const custId = e.target.value;
+                        setSelectedPartyId(custId);
+                        const found = parties.find(p => p._id === custId);
+                        if (found) {
+                          setPartyName(found.name);
+                          setPartyMobile(found.mobile || '');
+                        }
+                      }}
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"
+                    >
+                      <option value="">-- Walk-in / Custom Customer --</option>
+                      {parties.map(p => (
+                        <option key={p._id} value={p._id}>
+                          {p.name} (Due: ₹{Number(p.outstandingBalance || 0).toFixed(2)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {!selectedPartyId && (
+                    <div>
+                      <label className="block text-gray-600 font-medium mb-1">Customer Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={partyName}
+                        onChange={e => setPartyName(e.target.value)}
+                        placeholder="Enter customer name"
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg"
+                      />
+                    </div>
+                  )}
+                </>
               ) : (
                 <div>
                   <label className="block text-gray-600 font-medium mb-1">Select Supplier *</label>

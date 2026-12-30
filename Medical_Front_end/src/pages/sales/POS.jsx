@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
-import { Search, X, Plus, Minus, Trash2, ShoppingCart, User, Phone, Clock3 } from 'lucide-react';
+import { Search, X, Plus, Minus, Trash2, ShoppingCart, User, Phone, Clock3, UserPlus, Check } from 'lucide-react';
 
 const getMedicineName = (product) => (
   product.name ||
@@ -206,9 +206,15 @@ const POS = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [cart, setCart] = useState([]);
+  const [customerId, setCustomerId] = useState(null);
   const [customerName, setCustomerName] = useState('');
   const [customerMobile, setCustomerMobile] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerGstin, setCustomerGstin] = useState('');
   const [doctorName, setDoctorName] = useState('');
+  const [customerSuggestions, setCustomerSuggestions] = useState([]);
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
+  const [savingCustomer, setSavingCustomer] = useState(false);
   const [invoiceDiscount, setInvoiceDiscount] = useState(0);
   const [isIGST, setIsIGST] = useState(false);
   const [roundOff, setRoundOff] = useState(0);
@@ -247,8 +253,11 @@ const POS = () => {
           hsnCode: item.hsnCode || '',
           total: item.total
         })));
+        setCustomerId(sale.customerId?._id || sale.customerId || null);
         setCustomerName(sale.customerName === 'Walk-in Customer' ? '' : sale.customerName || '');
         setCustomerMobile(sale.customerMobile || '');
+        setCustomerEmail(sale.customerEmail || sale.customerId?.email || '');
+        setCustomerGstin(sale.customerGstin || '');
         setDoctorName(sale.doctorName || '');
         setInvoiceDiscount(sale.invoiceDiscount || 0);
         setRoundOff(sale.roundOff || 0);
@@ -276,10 +285,71 @@ const POS = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  useEffect(() => {
+    const query = customerName.trim();
+    if (!query || customerId) {
+      return undefined;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get('/customers', { params: { search: query, limit: 6 } });
+        setCustomerSuggestions(res.data?.customers || []);
+      } catch {
+        setCustomerSuggestions([]);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [customerName, customerId]);
+
   const clearCustomer = () => {
+    setCustomerId(null);
     setCustomerName('');
     setCustomerMobile('');
+    setCustomerEmail('');
+    setCustomerGstin('');
     setDoctorName('');
+    setCustomerSuggestions([]);
+    setShowCustomerDropdown(false);
+  };
+
+  const selectCustomer = (customer) => {
+    setCustomerId(customer._id);
+    setCustomerName(customer.name || '');
+    setCustomerMobile(customer.mobile || '');
+    setCustomerEmail(customer.email || '');
+    setCustomerGstin(customer.gstin || '');
+    if (customer.doctorName && !doctorName) {
+      setDoctorName(customer.doctorName);
+    }
+    setCustomerSuggestions([]);
+    setShowCustomerDropdown(false);
+  };
+
+  const quickSaveCustomer = async () => {
+    const trimmedName = customerName.trim();
+    if (!trimmedName) {
+      toast.error('Enter customer name first');
+      return;
+    }
+    setSavingCustomer(true);
+    try {
+      const res = await api.post('/customers', {
+        name: trimmedName,
+        mobile: customerMobile.trim(),
+        email: customerEmail.trim(),
+        gstin: customerGstin.trim(),
+        doctorName: doctorName.trim()
+      });
+      if (res.data?.customer) {
+        selectCustomer(res.data.customer);
+        toast.success('Customer saved to directory');
+      }
+    } catch {
+      // Handled by interceptor
+    } finally {
+      setSavingCustomer(false);
+    }
   };
 
   const addToCart = (product) => {
@@ -294,6 +364,7 @@ const POS = () => {
         productId: product._id,
         name: getMedicineName(product),
         sku: product.sku,
+        unit: product.unitId?.shortName || 'pcs',
         rate: product.sellingPrice,
         mrp: product.mrp,
         gstRate: product.gstRate || 0,
@@ -365,14 +436,16 @@ const POS = () => {
     setSubmitting(true);
     try {
       const payload = {
-        customerId: null,
+        customerId: customerId || null,
         customerName: customerName.trim() || 'Walk-in Customer',
         customerMobile: customerMobile.trim(),
+        customerEmail: customerEmail.trim(),
         doctorName: doctorName.trim(),
-        customerGstin: '',
+        customerGstin: customerGstin.trim(),
         items: cart.map(i => ({
           productId: i.productId,
           quantity: i.quantity,
+          unit: i.unit || 'pcs',
           rate: i.rate,
           discount: i.discount,
           gstRate: i.gstRate,
@@ -433,8 +506,11 @@ const POS = () => {
         Number(item.gstRate) || 0
       )
     })));
+    setCustomerId(held.customerId?._id || held.customerId || null);
     setCustomerName(held.customerName === 'Walk-in Customer' ? '' : held.customerName || '');
     setCustomerMobile(held.customerMobile || '');
+    setCustomerEmail(held.customerEmail || '');
+    setCustomerGstin(held.customerGstin || '');
     setDoctorName(held.doctorName || '');
     setInvoiceDiscount(Number(held.invoiceDiscount) || 0);
     setRoundOff(Number(held.roundOff) || 0);
@@ -460,10 +536,12 @@ const POS = () => {
     try {
       const heldPayload = {
         ...(activeHeldId ? { heldInvoiceId: activeHeldId } : {}),
+        customerId: customerId || null,
         customerName: customerName.trim() || 'Walk-in Customer',
         customerMobile: customerMobile.trim(),
+        customerEmail: customerEmail.trim(),
         doctorName: doctorName.trim(),
-        customerGstin: '',
+        customerGstin: customerGstin.trim(),
         items: cart.map(item => ({
           productId: item.productId,
           name: item.name,
@@ -485,8 +563,11 @@ const POS = () => {
       const res = await api.post('/sales/hold', heldPayload);
       toast.success(res.message || 'Invoice held');
       setCart([]);
+      setCustomerId(null);
       setCustomerName('');
       setCustomerMobile('');
+      setCustomerEmail('');
+      setCustomerGstin('');
       setDoctorName('');
       setInvoiceDiscount(0);
       setRoundOff(0);
@@ -621,15 +702,38 @@ const POS = () => {
             <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">
               Patient / Customer Details
             </label>
+            {customerId ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                <Check className="w-3 h-3" /> Linked
+              </span>
+            ) : customerName.trim() ? (
+              <button
+                type="button"
+                onClick={quickSaveCustomer}
+                disabled={savingCustomer}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700"
+                title="Save customer to directory"
+              >
+                <UserPlus className="w-3 h-3" /> {savingCustomer ? 'Saving...' : 'Save'}
+              </button>
+            ) : null}
           </div>
 
-          {/* Customer / Patient Name Input */}
+          {/* Customer / Patient Name Input with Autocomplete */}
           <div className="relative">
             <User className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
             <input
               type="text"
               value={customerName}
-              onChange={e => setCustomerName(e.target.value)}
+              onFocus={() => setShowCustomerDropdown(true)}
+              onBlur={() => setTimeout(() => setShowCustomerDropdown(false), 180)}
+              onChange={e => {
+                const nextName = e.target.value;
+                setCustomerName(nextName);
+                if (!nextName.trim()) setCustomerSuggestions([]);
+                if (customerId) setCustomerId(null);
+                setShowCustomerDropdown(true);
+              }}
               placeholder="Patient / Customer Name..."
               className="w-full pl-8 pr-8 py-2 border border-gray-300 rounded-lg text-xs focus:ring-1 focus:ring-blue-500 font-medium"
             />
@@ -644,6 +748,30 @@ const POS = () => {
               </button>
             )}
 
+            {showCustomerDropdown && customerSuggestions.length > 0 && !customerId && (
+              <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {customerSuggestions.map((cust) => (
+                  <button
+                    key={cust._id}
+                    type="button"
+                    onMouseDown={() => selectCustomer(cust)}
+                    className="w-full px-3 py-2 text-left hover:bg-blue-50 border-b last:border-0 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900 truncate">{cust.name}</p>
+                      <p className="text-[10px] text-gray-500 truncate">
+                        {cust.mobile || 'No mobile'}{cust.city ? ` · ${cust.city}` : ''}
+                      </p>
+                    </div>
+                    {cust.outstandingBalance > 0 && (
+                      <span className="text-[10px] font-bold text-rose-600 shrink-0">
+                        Due ₹{Number(cust.outstandingBalance).toFixed(0)}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Patient Mobile Input */}

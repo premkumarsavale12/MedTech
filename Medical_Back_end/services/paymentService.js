@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Sequence from '../models/Sequence.js';
 import Payment from '../models/Payment.js';
 import Supplier from '../models/Supplier.js';
+import Customer from '../models/Customer.js';
 import LedgerTransaction from '../models/LedgerTransaction.js';
 import { ApiError } from '../utils/apiError.js';
 
@@ -31,15 +32,26 @@ export const processPayment = async ({ businessId, userId, paymentData }) => {
     let newBalance = 0;
 
     if (type === 'RECEIPT') {
-      partyName = partyName || 'Walk-in Customer';
-      newBalance = 0;
+      let customer = null;
+      if (partyId) {
+        customer = await Customer.findOne({ _id: partyId, businessId }).session(session);
+        if (!customer) throw new ApiError(404, 'Customer not found');
+        partyName = customer.name;
+        const prevBal = customer.outstandingBalance || 0;
+        newBalance = Math.max(0, parseFloat((prevBal - numAmount).toFixed(2)));
+        customer.outstandingBalance = newBalance;
+        await customer.save({ session });
+      } else {
+        partyName = partyName || 'Walk-in Customer';
+        newBalance = 0;
+      }
 
       await LedgerTransaction.create([{
         businessId,
         partyType: 'Customer',
-        partyId: partyId || null,
-        customerId: partyId || null,
-        type: 'PAYMENT',
+        partyId: customer ? customer._id : null,
+        customerId: customer ? customer._id : null,
+        type: 'RECEIPT',
         debit: 0,
         credit: numAmount,
         balance: newBalance,

@@ -87,7 +87,7 @@ const FloatingChatbot = () => {
   return (
     <div
       ref={widgetRef}
-      className={`fixed z-40 ${position ? '' : 'bottom-4 right-4 sm:bottom-5 sm:right-5'}`}
+      className={`fixed z-40 print:hidden ${position ? '' : 'bottom-4 right-4 sm:bottom-5 sm:right-5'}`}
       style={position ? { left: position.left, top: position.top } : undefined}
     >
       {open ? (

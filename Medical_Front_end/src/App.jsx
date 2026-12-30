@@ -20,12 +20,14 @@ const ProductList = lazy(() => import('./pages/inventory/ProductList'));
 const ProductForm = lazy(() => import('./pages/inventory/ProductForm'));
 const StockHistory = lazy(() => import('./pages/inventory/StockHistory'));
 const Godowns = lazy(() => import('./pages/inventory/Godowns'));
+const CatalogMasters = lazy(() => import('./pages/inventory/CatalogMasters'));
 
 // Sales Pages
 const POS = lazy(() => import('./pages/sales/POS'));
 const SalesHistory = lazy(() => import('./pages/sales/SalesHistory'));
 const InvoiceView = lazy(() => import('./pages/sales/InvoiceView'));
 const SalesReturnList = lazy(() => import('./pages/sales/SalesReturnList'));
+const CustomersList = lazy(() => import('./pages/sales/CustomersList'));
 
 // Purchase Pages
 const PurchaseList = lazy(() => import('./pages/purchases/PurchaseList'));
@@ -107,6 +109,7 @@ function AppRoutes() {
           <Route path="/sales/:id/edit" element={<POS />} />
           <Route path="/sales/:id" element={<InvoiceView />} />
           <Route path="/sales/returns" element={<SalesReturnList />} />
+          <Route path="/customers" element={<CustomersList />} />
           <Route path="/documents" element={<QuotationList />} />
 
           {/* Purchases & Suppliers */}
@@ -123,6 +126,7 @@ function AppRoutes() {
           <Route path="/inventory/movements" element={<StockHistory />} />
           <Route path="/inventory/movements/:id" element={<StockHistory />} />
           <Route path="/inventory/godowns" element={<Godowns />} />
+          <Route path="/inventory/masters" element={<CatalogMasters />} />
 
           {/* Financials */}
           <Route path="/financials/payments" element={<PaymentsList />} />

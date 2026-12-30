@@ -10,6 +10,7 @@ const routeTitles = {
   '/sales/new': 'New Sale (POS)',
   '/sales': 'Sales Invoices',
   '/sales/returns': 'Sales Returns',
+  '/customers': 'Customers & Ledger',
   '/documents': 'Quotations & Orders',
   '/purchases/new': 'New Purchase',
   '/purchases': 'Purchases List',
@@ -18,6 +19,7 @@ const routeTitles = {
   '/inventory/products': 'Products & Inventory',
   '/inventory/movements': 'Stock Movement',
   '/inventory/godowns': 'Godowns & Transfers',
+  '/inventory/masters': 'Categories, Brands & Units',
   '/financials/payments': 'Payments',
   '/financials/expenses': 'Expenses',
   '/compliance/gst': 'E-Way & E-Invoice',
@@ -139,7 +141,7 @@ const Navbar = ({ onToggleSidebar }) => {
   }, [user?.role, user?.activeBusinessId]);
 
   return (
-    <header className="bg-white border-b border-gray-200 h-14 lg:h-16 flex items-center justify-between px-3 sm:px-6 shrink-0 z-20 shadow-sm">
+    <header className="bg-white border-b border-gray-200 h-14 lg:h-16 flex items-center justify-between px-3 sm:px-6 shrink-0 z-20 shadow-sm print:hidden">
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onToggleSidebar}

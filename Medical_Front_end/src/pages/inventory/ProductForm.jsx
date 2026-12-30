@@ -9,21 +9,49 @@ const ProductForm = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm();
+  const { register, handleSubmit, reset, setValue, formState: { errors, isSubmitting } } = useForm();
   const [loading, setLoading] = useState(isEdit);
   const [currentStock, setCurrentStock] = useState(null);
   const [openingStock, setOpeningStock] = useState(0);
   const [stockToAdd, setStockToAdd] = useState('');
   const [updatingStock, setUpdatingStock] = useState(false);
+  const [masters, setMasters] = useState({ categories: [], brands: [], units: [] });
+  const [quickAddType, setQuickAddType] = useState(null); // 'category' | 'brand' | 'unit'
+  const [quickName, setQuickName] = useState('');
+  const [quickShortName, setQuickShortName] = useState('');
+  const [quickSaving, setQuickSaving] = useState(false);
+
+  const loadMasters = async () => {
+    try {
+      const res = await axios.get('/catalog/masters');
+      setMasters({
+        categories: res.data?.categories || [],
+        brands: res.data?.brands || [],
+        units: res.data?.units || []
+      });
+    } catch {
+      // Handled by interceptor
+    }
+  };
+
+  useEffect(() => {
+    loadMasters();
+  }, []);
 
   useEffect(() => {
     if (isEdit) {
       const fetchProduct = async () => {
         try {
           const res = await axios.get(`/products/${id}`);
-          reset(res.data.product);
-          setCurrentStock(Number(res.data.product.currentStock) || 0);
-          setOpeningStock(Number(res.data.product.openingStock) || 0);
+          const product = res.data.product;
+          reset({
+            ...product,
+            categoryId: product.categoryId?._id || product.categoryId || '',
+            brandId: product.brandId?._id || product.brandId || '',
+            unitId: product.unitId?._id || product.unitId || ''
+          });
+          setCurrentStock(Number(product.currentStock) || 0);
+          setOpeningStock(Number(product.openingStock) || 0);
         } catch (error) {
           navigate('/inventory/products');
         } finally {
@@ -71,6 +99,50 @@ const ProductForm = () => {
     }
   };
 
+  const handleQuickCreateMaster = async (e) => {
+    e.preventDefault();
+    if (!quickName.trim()) {
+      toast.error('Name is required');
+      return;
+    }
+    if (quickAddType === 'unit' && !quickShortName.trim()) {
+      toast.error('Short name is required');
+      return;
+    }
+
+    const endpointMap = {
+      category: { url: '/catalog/categories', key: 'category', field: 'categoryId', list: 'categories' },
+      brand: { url: '/catalog/brands', key: 'brand', field: 'brandId', list: 'brands' },
+      unit: { url: '/catalog/units', key: 'unit', field: 'unitId', list: 'units' }
+    };
+    const cfg = endpointMap[quickAddType];
+    if (!cfg) return;
+
+    setQuickSaving(true);
+    try {
+      const payload = quickAddType === 'unit'
+        ? { name: quickName.trim(), shortName: quickShortName.trim() }
+        : { name: quickName.trim() };
+      const res = await axios.post(cfg.url, payload);
+      const created = res.data?.[cfg.key];
+      if (created?._id) {
+        setMasters((prev) => ({
+          ...prev,
+          [cfg.list]: [...prev[cfg.list], created].sort((a, b) => a.name.localeCompare(b.name))
+        }));
+        setValue(cfg.field, created._id);
+      }
+      toast.success(res.message || 'Created successfully');
+      setQuickAddType(null);
+      setQuickName('');
+      setQuickShortName('');
+    } catch {
+      // Handled by interceptor
+    } finally {
+      setQuickSaving(false);
+    }
+  };
+
   if (loading) return <div className="py-10 text-center">Loading...</div>;
 
   return (
@@ -89,6 +161,74 @@ const ProductForm = () => {
             <Input label="Barcode" {...register('barcode')} />
             <Input label="HSN Code" {...register('hsnCode')} />
             <Input label="GST Rate (%)" type="number" step="0.01" {...register('gstRate')} />
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-sm font-medium text-gray-700">Category</label>
+                <button
+                  type="button"
+                  onClick={() => { setQuickAddType('category'); setQuickName(''); setQuickShortName(''); }}
+                  className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                >
+                  + Add Category
+                </button>
+              </div>
+              <select
+                {...register('categoryId')}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">-- Select Category --</option>
+                {masters.categories.map((cat) => (
+                  <option key={cat._id} value={cat._id}>{cat.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-sm font-medium text-gray-700">Brand</label>
+                <button
+                  type="button"
+                  onClick={() => { setQuickAddType('brand'); setQuickName(''); setQuickShortName(''); }}
+                  className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                >
+                  + Add Brand
+                </button>
+              </div>
+              <select
+                {...register('brandId')}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">-- Select Brand --</option>
+                {masters.brands.map((brand) => (
+                  <option key={brand._id} value={brand._id}>{brand.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-sm font-medium text-gray-700">Unit</label>
+                <button
+                  type="button"
+                  onClick={() => { setQuickAddType('unit'); setQuickName(''); setQuickShortName(''); }}
+                  className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                >
+                  + Add Unit
+                </button>
+              </div>
+              <select
+                {...register('unitId')}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">-- Select Unit --</option>
+                {masters.units.map((unit) => (
+                  <option key={unit._id} value={unit._id}>
+                    {unit.name} ({unit.shortName})
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -148,6 +288,69 @@ const ProductForm = () => {
           )}
         </div>
       </form>
+
+      {quickAddType && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+              <h3 className="text-sm font-bold text-gray-900 capitalize">Add {quickAddType}</h3>
+              <button
+                type="button"
+                onClick={() => setQuickAddType(null)}
+                className="text-gray-400 hover:text-gray-600 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleQuickCreateMaster} className="p-5 space-y-3.5 text-sm">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1 capitalize">
+                  {quickAddType} Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={quickName}
+                  onChange={(e) => setQuickName(e.target.value)}
+                  placeholder={`Enter ${quickAddType} name`}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                />
+              </div>
+              {quickAddType === 'unit' && (
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Short Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={quickShortName}
+                    onChange={(e) => setQuickShortName(e.target.value)}
+                    placeholder="e.g. strip, btl, tab"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  />
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setQuickAddType(null)}
+                  className="px-3.5 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={quickSaving}
+                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold disabled:opacity-50"
+                >
+                  {quickSaving ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

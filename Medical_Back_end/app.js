@@ -24,6 +24,8 @@ import complianceRoutes from './routes/complianceRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import chatbotRoutes from './routes/chatbotRoutes.js';
+import catalogRoutes from './routes/catalogRoutes.js';
+import customerRoutes from './routes/customerRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -98,6 +100,8 @@ app.use('/api/staff', staffRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/chatbot', chatbotRoutes);
+app.use('/api/catalog', catalogRoutes);
+app.use('/api/customers', customerRoutes);
 // 404 handler
 app.use((req, res, next) => {
   res.status(404).json({ success: false, message: 'API endpoint not found' });
