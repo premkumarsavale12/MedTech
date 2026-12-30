@@ -12,13 +12,13 @@
   flex: 0 0 auto;
   overflow: hidden;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.96);
+  background: #ffffff;
   isolation: isolate;
 }
 
 .chatbot-robot-avatar--launcher {
-  width: 48px;
-  height: 48px;
+  width: 100%;
+  height: 100%;
 }
 
 .chatbot-robot-avatar--header {
@@ -27,7 +27,29 @@
   border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
-.chatbot-robot-avatar img {
+.chatbot-robot-avatar--page {
+  width: 44px;
+  height: 44px;
+  border-radius: 0.75rem;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 2px 8px -2px rgba(37, 99, 235, 0.18);
+}
+
+.chatbot-robot-stage {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.16);
+  transform-origin: 51% 51%;
+}
+
+.chatbot-robot-rig {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  animation: chatbot-robot-float 2.8s ease-in-out infinite;
+}
+
+.chatbot-robot-layer {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -35,70 +57,275 @@
   object-fit: contain;
   user-select: none;
   pointer-events: none;
+  mix-blend-mode: multiply;
 }
 
-.chatbot-robot-base {
+.chatbot-robot-shadow {
   z-index: 1;
-  animation: chatbot-robot-bob 2.8s ease-in-out infinite;
+  clip-path: polygon(33% 83%, 64% 83%, 64% 89%, 33% 89%);
+  transform-origin: 49% 86%;
+  animation: chatbot-shadow-pulse 2.8s ease-in-out infinite;
 }
 
-.chatbot-robot-head {
+.chatbot-robot-torso {
+  z-index: 2;
+  clip-path: polygon(34% 54%, 65% 54%, 65% 81%, 34% 81%);
+}
+
+.chatbot-robot-left-hand {
   z-index: 3;
-  clip-path: polygon(31% 12%, 70% 12%, 79% 38%, 72% 49%, 28% 49%, 21% 38%);
-  transform-origin: 50% 46%;
-  animation: chatbot-head-nod 3.2s ease-in-out infinite;
+  clip-path: polygon(24% 57%, 35.5% 57%, 35.5% 89%, 24% 89%);
+  transform-origin: 34.5% 59%;
+  animation: chatbot-left-hand-swing 2.8s ease-in-out infinite;
 }
 
 .chatbot-robot-right-hand {
   z-index: 4;
-  clip-path: polygon(67% 44%, 84% 43%, 92% 51%, 90% 63%, 78% 68%, 68% 61%);
-  transform-origin: 67% 59%;
-  animation: chatbot-right-hand-rotate 1.6s ease-in-out infinite;
+  clip-path: polygon(64.5% 39%, 85% 39%, 85% 62%, 68.5% 62%, 64.5% 58%);
+  transform-origin: 65.5% 58.5%;
+  animation: chatbot-right-hand-wave 2.2s ease-in-out infinite;
 }
 
-.chatbot-robot-left-hand {
+.chatbot-robot-head-group {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  transform-origin: 50% 53%;
+  animation: chatbot-head-motion 4.4s ease-in-out infinite;
+}
+
+.chatbot-robot-head {
+  z-index: 1;
+  clip-path: polygon(22% 19.8%, 75% 19.8%, 75% 54.5%, 22% 54.5%);
+}
+
+.chatbot-robot-antenna {
+  z-index: 2;
+  clip-path: polygon(44% 10.5%, 54% 10.5%, 54% 20.4%, 44% 20.4%);
+  transform-origin: 48.8% 19.8%;
+  animation: chatbot-antenna-wiggle 3.1s ease-in-out infinite;
+}
+
+.chatbot-robot-antenna-beacon {
+  position: absolute;
+  left: 48.9%;
+  top: 14.6%;
+  width: 0;
+  height: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.chatbot-robot-antenna-core {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #a5f3fc 0%, #3b82f6 65%, transparent 100%);
+  animation: chatbot-antenna-glow 2s ease-in-out infinite;
+}
+
+.chatbot-robot-antenna-ring {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(56, 189, 248, 0.85);
+  animation: chatbot-signal-ring 2.4s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+}
+
+.chatbot-robot-visor-shine {
+  position: absolute;
+  left: 38%;
+  top: 28%;
+  width: 34%;
+  height: 21.5%;
+  border-radius: 28%;
+  overflow: hidden;
   z-index: 4;
-  clip-path: polygon(13% 55%, 27% 58%, 31% 77%, 27% 88%, 17% 88%, 10% 76%);
-  transform-origin: 27% 60%;
-  animation: chatbot-left-hand-rotate 1.6s ease-in-out infinite;
+  pointer-events: none;
 }
 
-.chatbot-page-avatar {
-  transform-origin: 50% 85%;
-  animation: chatbot-head-nod 3.2s ease-in-out infinite;
+.chatbot-robot-visor-shine::after {
+  content: '';
+  position: absolute;
+  top: -35%;
+  left: -90%;
+  width: 55%;
+  height: 170%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(186, 230, 253, 0.28) 50%,
+    transparent 100%
+  );
+  transform: rotate(24deg);
+  animation: chatbot-visor-sweep 4.6s ease-in-out infinite;
 }
 
-@keyframes chatbot-robot-bob {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-2px) scale(1.015); }
+.chatbot-robot-eye-blink {
+  position: absolute;
+  top: 32.8%;
+  width: 5%;
+  height: 9.4%;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 50%, #030e24 0%, #010818 100%);
+  z-index: 5;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  transform: scaleY(0);
+  animation: chatbot-eye-blink 4.8s ease-in-out infinite;
 }
 
-@keyframes chatbot-head-nod {
-  0%, 74%, 100% { transform: rotate(0deg) translateY(0); }
-  82% { transform: rotate(-4deg) translateY(-1px); }
-  90% { transform: rotate(4deg) translateY(-1px); }
+.chatbot-robot-eye-blink--left {
+  left: 46.1%;
 }
 
-@keyframes chatbot-right-hand-rotate {
+.chatbot-robot-eye-blink--right {
+  left: 59.7%;
+}
+
+.chatbot-robot-sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  z-index: 7;
+  pointer-events: none;
+  background: radial-gradient(circle, #38bdf8 0%, #6366f1 65%, transparent 100%);
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+}
+
+.chatbot-robot-sparkle--1 {
+  left: 14%;
+  top: 20%;
+  animation: chatbot-sparkle-twinkle 2.6s ease-in-out infinite;
+}
+
+.chatbot-robot-sparkle--2 {
+  right: 13%;
+  bottom: 20%;
+  width: 5px;
+  height: 5px;
+  animation: chatbot-sparkle-twinkle 2.6s ease-in-out 1.3s infinite;
+}
+
+.chatbot-launcher-btn {
+  animation: chatbot-launcher-aura 3.2s ease-in-out infinite;
+}
+
+.group:hover .chatbot-robot-rig {
+  animation: chatbot-robot-excited 1.1s ease-in-out infinite;
+}
+
+.group:hover .chatbot-robot-right-hand {
+  animation: chatbot-right-hand-wave-fast 0.75s ease-in-out infinite;
+}
+
+.group:hover .chatbot-robot-antenna-ring {
+  animation-duration: 1.2s;
+}
+
+@keyframes chatbot-robot-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes chatbot-robot-excited {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  35% { transform: translateY(-3.5px) scale(1.03); }
+  70% { transform: translateY(-1px) scale(1.01); }
+}
+
+@keyframes chatbot-shadow-pulse {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  50% { transform: scaleX(0.84); opacity: 0.45; }
+}
+
+@keyframes chatbot-head-motion {
+  0%, 100% { transform: rotate(0deg) translateY(0px); }
+  20% { transform: rotate(-3.5deg) translateY(-0.5px); }
+  40% { transform: rotate(3.5deg) translateY(-0.5px); }
+  58% { transform: rotate(0deg) translateY(0px); }
+  72% { transform: rotate(-2deg) translateY(1px); }
+  84% { transform: rotate(0deg) translateY(0px); }
+}
+
+@keyframes chatbot-antenna-wiggle {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  68% { transform: rotate(-10deg); }
+  76% { transform: rotate(9deg); }
+  84% { transform: rotate(-5deg); }
+  92% { transform: rotate(3deg); }
+}
+
+@keyframes chatbot-antenna-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 0.95; transform: scale(1.25); }
+}
+
+@keyframes chatbot-signal-ring {
+  0% { opacity: 0.85; transform: scale(0.45); }
+  75%, 100% { opacity: 0; transform: scale(1.85); }
+}
+
+@keyframes chatbot-visor-sweep {
+  0%, 65% { left: -90%; opacity: 0; }
+  72% { opacity: 1; }
+  92%, 100% { left: 135%; opacity: 0; }
+}
+
+@keyframes chatbot-eye-blink {
+  0%, 42%, 48%, 88%, 94%, 100% { transform: scaleY(0); }
+  45%, 91% { transform: scaleY(1); }
+}
+
+@keyframes chatbot-right-hand-wave {
   0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-18deg) translateY(-1px); }
-  50% { transform: rotate(18deg) translateY(-1px); }
-  75% { transform: rotate(-10deg); }
+  20% { transform: rotate(-14deg) translateY(-0.5px); }
+  40% { transform: rotate(12deg) translateY(-0.5px); }
+  60% { transform: rotate(-10deg); }
+  80% { transform: rotate(6deg); }
 }
 
-@keyframes chatbot-left-hand-rotate {
+@keyframes chatbot-right-hand-wave-fast {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(16deg) translateY(-1px); }
+}
+
+@keyframes chatbot-left-hand-swing {
   0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(18deg) translateY(-1px); }
-  50% { transform: rotate(-18deg) translateY(-1px); }
-  75% { transform: rotate(10deg); }
+  50% { transform: rotate(7deg) translateY(-0.5px); }
+}
+
+@keyframes chatbot-sparkle-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.55) rotate(0deg); }
+  50% { opacity: 0.95; transform: scale(1.15) rotate(45deg); }
+}
+
+@keyframes chatbot-launcher-aura {
+  0%, 100% {
+    box-shadow: 0 10px 22px -6px rgba(37, 99, 235, 0.45), 0 0 0 0 rgba(59, 130, 246, 0.35);
+  }
+  50% {
+    box-shadow: 0 14px 26px -6px rgba(79, 70, 229, 0.52), 0 0 0 7px rgba(59, 130, 246, 0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chatbot-robot-base,
-  .chatbot-robot-head,
+  .chatbot-robot-rig,
+  .chatbot-robot-shadow,
+  .chatbot-robot-head-group,
+  .chatbot-robot-antenna,
+  .chatbot-robot-antenna-core,
+  .chatbot-robot-antenna-ring,
+  .chatbot-robot-visor-shine::after,
+  .chatbot-robot-eye-blink,
   .chatbot-robot-right-hand,
   .chatbot-robot-left-hand,
-  .chatbot-page-avatar {
-    animation: none;
+  .chatbot-robot-sparkle,
+  .chatbot-launcher-btn {
+    animation: none !important;
   }
 }

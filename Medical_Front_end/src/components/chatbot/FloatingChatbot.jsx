@@ -2,38 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X, Maximize2, Sparkles } from 'lucide-react';
 import ChatInterface from './ChatInterface';
-
-const AnimatedRobotAvatar = ({ compact = false }) => (
-  <span
-    className={`chatbot-robot-avatar ${compact ? 'chatbot-robot-avatar--header' : 'chatbot-robot-avatar--launcher'}`}
-    aria-hidden="true"
-  >
-    <img
-      src="/chatbot-robot.png"
-      alt=""
-      className="chatbot-robot-base"
-      draggable="false"
-    />
-    <img
-      src="/chatbot-robot.png"
-      alt=""
-      className="chatbot-robot-head"
-      draggable="false"
-    />
-    <img
-      src="/chatbot-robot.png"
-      alt=""
-      className="chatbot-robot-right-hand"
-      draggable="false"
-    />
-    <img
-      src="/chatbot-robot.png"
-      alt=""
-      className="chatbot-robot-left-hand"
-      draggable="false"
-    />
-  </span>
-);
+import AnimatedRobotAvatar from './AnimatedRobotAvatar';
 
 const FloatingChatbot = () => {
   const [open, setOpen] = useState(false);
@@ -189,13 +158,16 @@ const FloatingChatbot = () => {
             }
             setOpen(true);
           }}
-          className="group flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 p-1.5 text-white shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300 cursor-pointer touch-none sm:h-auto sm:w-auto sm:justify-start sm:gap-2 sm:py-2 sm:pl-2.5 sm:pr-4"
+          className="chatbot-launcher-btn group flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 p-1.5 text-white shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300 cursor-pointer touch-none sm:h-auto sm:w-auto sm:justify-start sm:gap-2 sm:py-2 sm:pl-2.5 sm:pr-4"
           aria-label="Open Medicare Smart AI Chatbot"
           title="Click to open or drag to move"
         >
-          <div className="relative h-14 w-14 rounded-full bg-white flex items-center justify-center shadow-inner overflow-hidden sm:h-12 sm:w-12">
-            <AnimatedRobotAvatar />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-blue-600" />
+          <div className="relative h-14 w-14 rounded-full bg-white flex items-center justify-center shadow-inner overflow-visible sm:h-12 sm:w-12">
+            <AnimatedRobotAvatar variant="launcher" />
+            <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-blue-600" />
+            </span>
           </div>
           <span className="text-xs font-semibold tracking-wide hidden sm:inline">
             Ask Medicare AI
