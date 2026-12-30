@@ -17,7 +17,6 @@ const AnimatedRobotAvatar = ({ variant, compact = false, className = '' }) => {
       aria-hidden="true"
     >
       <span className="chatbot-robot-stage">
-        {/* Dynamic ground shadow reacting to float height */}
         <img
           src="/chatbot-robot.png"
           alt=""
