@@ -1,9 +1,13 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
+import Category from '../models/Category.js';
+import Brand from '../models/Brand.js';
+import Unit from '../models/Unit.js';
 import { adjustStock } from '../services/inventoryService.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import { applyStockChangeAcrossGodowns } from '../services/godownStockService.js';
+import { logAudit } from '../utils/auditLogger.js';
 
 const OPTIONAL_REF_FIELDS = ['categoryId', 'subCategoryId', 'brandId', 'unitId', 'godownId'];
 
@@ -50,6 +54,16 @@ export const createProduct = async (req, res, next) => {
           session
         });
       }
+    });
+
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CREATE_PRODUCT',
+      module: 'Products',
+      details: `Created product ${product.name} (${product.sku})`,
+      ipAddress: req.ip
     });
 
     res.status(201).json(new ApiResponse(201, { product }, 'Product created successfully'));
@@ -178,16 +192,23 @@ export const getProductById = async (req, res, next) => {
 export const exportProductsCsv = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
-    const products = await Product.find({ businessId }).lean();
+    const products = await Product.find({ businessId })
+      .populate('categoryId', 'name')
+      .populate('brandId', 'name')
+      .populate('unitId', 'name shortName')
+      .lean();
     if (products.length === 0) {
       return res.status(404).send('No products found to export');
     }
 
-    const headers = ['Name', 'SKU', 'Barcode', 'Purchase Price', 'Selling Price', 'Current Stock', 'Min Stock'];
+    const headers = ['Name', 'SKU', 'Barcode', 'Category', 'Brand', 'Unit', 'Purchase Price', 'Selling Price', 'Current Stock', 'Min Stock'];
     const rows = products.map(p => [
       `"${p.name || ''}"`,
       `"${p.sku || ''}"`,
       `"${p.barcode || ''}"`,
+      `"${p.categoryId?.name || ''}"`,
+      `"${p.brandId?.name || ''}"`,
+      `"${p.unitId?.shortName || p.unitId?.name || ''}"`,
       p.purchasePrice || 0,
       p.sellingPrice || 0,
       p.currentStock || 0,
@@ -214,6 +235,9 @@ export const downloadProductTemplate = async (req, res, next) => {
         'Name': 'Paracetamol 650mg',
         'SKU': 'PARA650',
         'Barcode': '8901234567890',
+        'Category': 'Analgesics',
+        'Brand': 'Cipla',
+        'Unit': 'strip',
         'HSN_Code': '300490',
         'GST_Rate': 12,
         'Purchase_Price': 15.50,
@@ -230,6 +254,9 @@ export const downloadProductTemplate = async (req, res, next) => {
         'Name': 'Amoxicillin 500mg',
         'SKU': 'AMOX500',
         'Barcode': '8901234567891',
+        'Category': 'Antibiotics',
+        'Brand': 'Sun Pharma',
+        'Unit': 'strip',
         'HSN_Code': '300410',
         'GST_Rate': 12,
         'Purchase_Price': 45.00,
@@ -246,6 +273,9 @@ export const downloadProductTemplate = async (req, res, next) => {
         'Name': 'Cough Syrup 100ml',
         'SKU': 'COUGH100',
         'Barcode': '8901234567892',
+        'Category': 'Syrups',
+        'Brand': 'Himalaya',
+        'Unit': 'btl',
         'HSN_Code': '300490',
         'GST_Rate': 18,
         'Purchase_Price': 35.00,
@@ -429,6 +459,42 @@ export const importProductsCsv = async (req, res, next) => {
       throw new ApiError(400, 'No product rows found in the uploaded file');
     }
 
+    const [existingCats, existingBrands, existingUnits] = await Promise.all([
+      Category.find({ businessId }).lean(),
+      Brand.find({ businessId }).lean(),
+      Unit.find({ businessId }).lean()
+    ]);
+
+    const categoryMap = new Map(existingCats.map((c) => [c.name.toLowerCase(), c._id]));
+    const brandMap = new Map(existingBrands.map((b) => [b.name.toLowerCase(), b._id]));
+    const unitMap = new Map();
+    for (const u of existingUnits) {
+      unitMap.set(u.name.toLowerCase(), u._id);
+      if (u.shortName) unitMap.set(u.shortName.toLowerCase(), u._id);
+    }
+
+    const resolveMasterId = async (rawValue, type) => {
+      const label = String(rawValue || '').trim();
+      if (!label) return null;
+      const key = label.toLowerCase();
+      if (type === 'category') {
+        if (categoryMap.has(key)) return categoryMap.get(key);
+        const created = await Category.create({ name: label, businessId });
+        categoryMap.set(key, created._id);
+        return created._id;
+      }
+      if (type === 'brand') {
+        if (brandMap.has(key)) return brandMap.get(key);
+        const created = await Brand.create({ name: label, businessId });
+        brandMap.set(key, created._id);
+        return created._id;
+      }
+      if (unitMap.has(key)) return unitMap.get(key);
+      const created = await Unit.create({ name: label, shortName: label.slice(0, 10), businessId });
+      unitMap.set(key, created._id);
+      return created._id;
+    };
+
     let importedCount = 0;
     let skippedCount = 0;
     const errors = [];
@@ -506,6 +572,9 @@ export const importProductsCsv = async (req, res, next) => {
       const parsedExpiryDate = parseExcelDate(expiryDateRaw);
 
       const description = getRowValue(normalized, ['description', 'desc', 'details', 'notes']);
+      const categoryName = getRowValue(normalized, ['category', 'categoryname', 'group']);
+      const brandName = getRowValue(normalized, ['brand', 'brandname', 'manufacturer', 'company']);
+      const unitName = getRowValue(normalized, ['unit', 'unitname', 'uom', 'pack']);
 
       if (!name) {
         errors.push(`Row ${rowNum}: Missing Product Name`);
@@ -517,6 +586,12 @@ export const importProductsCsv = async (req, res, next) => {
         skippedCount++;
         continue;
       }
+
+      const [categoryId, brandId, unitId] = await Promise.all([
+        resolveMasterId(categoryName, 'category'),
+        resolveMasterId(brandName, 'brand'),
+        resolveMasterId(unitName, 'unit')
+      ]);
 
       // Auto-generate fallback unique SKU if not provided
       if (!sku) {
@@ -540,6 +615,9 @@ export const importProductsCsv = async (req, res, next) => {
         name,
         sku,
         barcode,
+        categoryId,
+        brandId,
+        unitId,
         hsnCode,
         gstRate,
         purchasePrice,

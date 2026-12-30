@@ -4,6 +4,7 @@ import {
   login,
   logout,
   getProfile,
+  updateProfile,
   changePassword,
   forgotPassword,
   resetPassword
@@ -21,5 +22,6 @@ router.put('/reset-password/:resettoken', resetPassword);
 router.use(verifyJWT);
 router.post('/logout', logout);
 router.get('/profile', getProfile);
+router.put('/profile', updateProfile);
 router.post('/change-password', changePassword);
 export default router;

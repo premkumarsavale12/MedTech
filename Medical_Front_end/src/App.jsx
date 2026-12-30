@@ -8,6 +8,7 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 // Core Pages
 import Dashboard from './pages/Dashboard';
 import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
 import ForgotPassword from './pages/auth/ForgotPassword';
 import ResetPassword from './pages/auth/ResetPassword';
 import Profile from './pages/Profile';
@@ -86,6 +87,7 @@ function AppRoutes() {
     <Routes>
       {/* Public Auth Routes */}
       <Route path="/login" element={<AuthRoute><Login /></AuthRoute>} />
+      <Route path="/register" element={<AuthRoute><Register /></AuthRoute>} />
       <Route path="/forgot-password" element={<AuthRoute><ForgotPassword /></AuthRoute>} />
       <Route path="/reset-password/:resettoken" element={<AuthRoute><ResetPassword /></AuthRoute>} />
       <Route path="/public/sales/:id" element={<InvoiceView publicView />} />
@@ -116,6 +118,7 @@ function AppRoutes() {
           <Route path="/purchases/new" element={<PurchaseForm />} />
           <Route path="/purchases" element={<PurchaseList />} />
           <Route path="/purchases/returns" element={<PurchaseReturnList />} />
+          <Route path="/purchases/:id/edit" element={<PurchaseForm />} />
           <Route path="/purchases/:id" element={<PurchaseView />} />
           <Route path="/suppliers" element={<SuppliersList />} />
 

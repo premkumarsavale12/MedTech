@@ -322,13 +322,21 @@ const Login = () => {
                 <span>Back to business login</span>
               </Link>
             ) : (
-              <Link
-                to="/login?mode=superadmin"
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#156B5E] transition-colors hover:text-[#0F5248]"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                <span>Super Admin Login</span>
-              </Link>
+              <>
+                <Link
+                  to="/login?mode=superadmin"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#156B5E] transition-colors hover:text-[#0F5248]"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Super Admin Login</span>
+                </Link>
+                <div className="mt-3 text-xs text-[#6B7B7E]">
+                  Need an account?{' '}
+                  <Link to="/register" className="font-semibold text-[#156B5E] hover:text-[#0F5248]">
+                    Register here
+                  </Link>
+                </div>
+              </>
             )}
           </div>
         </div>

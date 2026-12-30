@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../../utils/axios';
+import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
-import { Printer, ArrowLeft } from 'lucide-react';
+import { Printer, ArrowLeft, Pencil, XCircle } from 'lucide-react';
 
 const PurchaseView = () => {
   const { id } = useParams();
@@ -10,6 +11,7 @@ const PurchaseView = () => {
   const printRef = useRef();
   const [purchase, setPurchase] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     const fetchPurchase = async () => {
@@ -28,9 +30,24 @@ const PurchaseView = () => {
 
   const handlePrint = () => window.print();
 
+  const handleCancel = async () => {
+    if (!window.confirm(`Cancel purchase ${purchase?.purchaseNumber}? This will reverse stock and supplier balance.`)) return;
+    setCancelling(true);
+    try {
+      const res = await api.put(`/purchases/${id}/cancel`);
+      toast.success(res.message || 'Purchase cancelled');
+      setPurchase(res.data.purchase);
+    } catch {
+      // Handled by interceptor
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   if (loading) return <div className="py-20 text-center text-gray-400">Loading purchase invoice...</div>;
   if (!purchase) return null;
 
+  const isCancelled = purchase.status === 'cancelled';
   const qrValue = purchase.signedQRCode || `${window.location.origin}/purchases/${purchase._id}`;
 
   return (
@@ -39,13 +56,38 @@ const PurchaseView = () => {
         <Link to="/purchases" className="flex items-center text-gray-600 hover:text-gray-800 text-sm">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to Purchases
         </Link>
-        <button onClick={handlePrint}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm">
-          <Printer className="w-4 h-4 mr-2" /> Print
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {!isCancelled && (
+            <>
+              <Link
+                to={`/purchases/${id}/edit`}
+                className="flex items-center px-3 py-2 border border-amber-300 text-amber-700 rounded-md hover:bg-amber-50 text-sm"
+              >
+                <Pencil className="w-4 h-4 mr-1" /> Edit
+              </Link>
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={cancelling}
+                className="flex items-center px-3 py-2 border border-red-300 text-red-600 rounded-md hover:bg-red-50 text-sm disabled:opacity-50"
+              >
+                <XCircle className="w-4 h-4 mr-1" /> {cancelling ? 'Cancelling...' : 'Cancel'}
+              </button>
+            </>
+          )}
+          <button onClick={handlePrint}
+            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm">
+            <Printer className="w-4 h-4 mr-2" /> Print
+          </button>
+        </div>
       </div>
 
-      <div ref={printRef} className="bg-white rounded-lg shadow-sm border p-4 sm:p-8">
+      <div ref={printRef} className={`bg-white rounded-lg shadow-sm border p-4 sm:p-8 ${isCancelled ? 'opacity-65' : ''}`}>
+        {isCancelled && (
+          <div className="text-center text-red-600 font-bold text-xl border-2 border-red-600 rounded mb-4 py-1.5">
+            CANCELLED
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row justify-between items-start gap-2 mb-6 sm:mb-8">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-gray-800">PURCHASE INVOICE</h1>

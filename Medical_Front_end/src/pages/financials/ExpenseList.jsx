@@ -3,7 +3,7 @@ import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
-import { PlusCircle, X, Pencil, Trash2 } from 'lucide-react';
+import { PlusCircle, X, Pencil, Trash2, Tags } from 'lucide-react';
 
 const ExpenseList = () => {
   const [expenses, setExpenses] = useState([]);
@@ -21,6 +21,12 @@ const ExpenseList = () => {
     categoryId: '', categoryName: '', amount: '', paymentMode: 'cash', referenceNumber: '', notes: '', date: ''
   });
   const [submitting, setSubmitting] = useState(false);
+
+  // Category management modal
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [editingCat, setEditingCat] = useState(null);
+  const [savingCat, setSavingCat] = useState(false);
 
   const fetchExpenses = async () => {
     try {
@@ -117,6 +123,40 @@ const ExpenseList = () => {
     }
   };
 
+  const handleSaveCategory = async (e) => {
+    e.preventDefault();
+    if (!newCategoryName.trim()) {
+      toast.error('Category name is required');
+      return;
+    }
+    setSavingCat(true);
+    try {
+      const res = editingCat
+        ? await api.put(`/expenses/categories/${editingCat._id}`, { name: newCategoryName.trim() })
+        : await api.post('/expenses/categories', { name: newCategoryName.trim() });
+      toast.success(res.message || 'Category saved');
+      setNewCategoryName('');
+      setEditingCat(null);
+      fetchCategories();
+    } catch {
+      // Handled by interceptor
+    } finally {
+      setSavingCat(false);
+    }
+  };
+
+  const handleDeleteCategory = async (cat) => {
+    if (!window.confirm(`Delete expense category "${cat.name}"?`)) return;
+    try {
+      const res = await api.delete(`/expenses/categories/${cat._id}`);
+      toast.success(res.message || 'Category deleted');
+      if (selectedCategory === cat._id) setSelectedCategory('');
+      fetchCategories();
+    } catch {
+      // Handled by interceptor
+    }
+  };
+
   const columns = [
     { header: 'Expense #', cell: r => <span className="font-mono font-semibold text-blue-600">{r.expenseNumber}</span> },
     { header: 'Date', cell: r => new Date(r.date || r.createdAt).toLocaleDateString('en-IN') },
@@ -193,7 +233,16 @@ const ExpenseList = () => {
             </div>
             <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1">
               <div>
-                <label className="block text-gray-600 font-medium mb-1">Expense Category *</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-gray-600 font-medium">Expense Category *</label>
+                  <button
+                    type="button"
+                    onClick={() => { setShowCategoryModal(true); setEditingCat(null); setNewCategoryName(''); }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                  >
+                    <Tags className="w-3 h-3" /> Manage Categories
+                  </button>
+                </div>
                 <select
                   required
                   value={formData.categoryId}
@@ -272,6 +321,63 @@ const ExpenseList = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Category Management Modal */}
+      {showCategoryModal && (
+        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="flex justify-between items-center px-5 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
+              <h2 className="text-sm font-bold text-gray-900">Manage Expense Categories</h2>
+              <button type="button" onClick={() => setShowCategoryModal(false)}>
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs overflow-y-auto flex-1">
+              <form onSubmit={handleSaveCategory} className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  placeholder="Enter category name..."
+                  className="flex-1 px-3 py-2 border border-gray-200 rounded-lg"
+                />
+                <button
+                  type="submit"
+                  disabled={savingCat}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {savingCat ? 'Saving...' : editingCat ? 'Update' : 'Add'}
+                </button>
+              </form>
+              <div className="divide-y divide-gray-100 border border-gray-100 rounded-xl overflow-hidden">
+                {categories.map((cat) => (
+                  <div key={cat._id} className="flex items-center justify-between px-3 py-2.5 bg-white hover:bg-gray-50">
+                    <span className="font-medium text-gray-800">{cat.name}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setEditingCat(cat); setNewCategoryName(cat.name); }}
+                        className="text-amber-600 hover:text-amber-800 p-1"
+                        title="Edit category"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCategory(cat)}
+                        className="text-red-500 hover:text-red-700 p-1"
+                        title="Delete category"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

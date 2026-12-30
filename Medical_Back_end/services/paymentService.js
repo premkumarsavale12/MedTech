@@ -15,6 +15,164 @@ const getNextSequence = async (businessId, sequenceName, prefix, session) => {
   return `${prefix}${seq.currentValue}`;
 };
 
+export const updatePaymentRecord = async ({ paymentId, businessId, userId, updatePayload }) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const payment = await Payment.findOne({ _id: paymentId, businessId }).session(session);
+    if (!payment) throw new ApiError(404, 'Payment record not found');
+
+    const oldAmount = Number(payment.amount) || 0;
+    const { partyName, amount, paymentMode, referenceNumber, notes, date } = updatePayload;
+
+    const newAmount = amount !== undefined && amount !== '' ? Number(amount) : oldAmount;
+    if (!Number.isFinite(newAmount) || newAmount <= 0) {
+      throw new ApiError(400, 'Payment amount must be greater than zero');
+    }
+
+    if (partyName !== undefined && !payment.partyId) payment.partyName = partyName;
+    payment.amount = newAmount;
+    if (paymentMode) payment.paymentMode = paymentMode;
+    if (referenceNumber !== undefined) payment.referenceNumber = referenceNumber;
+    if (notes !== undefined) payment.notes = notes;
+    if (date) payment.date = new Date(date);
+
+    await payment.save({ session });
+
+    const delta = parseFloat((newAmount - oldAmount).toFixed(2));
+    if (delta !== 0 && payment.partyId) {
+      if (payment.type === 'RECEIPT') {
+        const customer = await Customer.findOne({ _id: payment.partyId, businessId }).session(session);
+        if (customer) {
+          const nextBalance = Math.max(0, parseFloat(((customer.outstandingBalance || 0) - delta).toFixed(2)));
+          customer.outstandingBalance = nextBalance;
+          await customer.save({ session });
+
+          await LedgerTransaction.create([{
+            businessId,
+            partyType: 'Customer',
+            partyId: customer._id,
+            customerId: customer._id,
+            type: 'ADJUSTMENT',
+            debit: delta < 0 ? Math.abs(delta) : 0,
+            credit: delta > 0 ? delta : 0,
+            balance: nextBalance,
+            referenceId: payment._id,
+            referenceNumber: payment.paymentNumber,
+            referenceType: 'PaymentEdit',
+            notes: `Updated Receipt ${payment.paymentNumber}`,
+            createdBy: userId
+          }], { session });
+        }
+      } else if (payment.type === 'PAYMENT') {
+        const supplier = await Supplier.findOne({ _id: payment.partyId, businessId }).session(session);
+        if (supplier) {
+          const nextBalance = Math.max(0, parseFloat(((supplier.outstandingBalance || 0) - delta).toFixed(2)));
+          supplier.outstandingBalance = nextBalance;
+          await supplier.save({ session });
+
+          await LedgerTransaction.create([{
+            businessId,
+            partyType: 'Supplier',
+            partyId: supplier._id,
+            supplierId: supplier._id,
+            type: 'ADJUSTMENT',
+            debit: delta > 0 ? delta : 0,
+            credit: delta < 0 ? Math.abs(delta) : 0,
+            balance: nextBalance,
+            referenceId: payment._id,
+            referenceNumber: payment.paymentNumber,
+            referenceType: 'PaymentEdit',
+            notes: `Updated Payment ${payment.paymentNumber}`,
+            createdBy: userId
+          }], { session });
+        }
+      }
+    }
+
+    await session.commitTransaction();
+    session.endSession();
+    return payment;
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    throw error;
+  }
+};
+
+export const deletePaymentRecord = async ({ paymentId, businessId, userId }) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const payment = await Payment.findOne({ _id: paymentId, businessId }).session(session);
+    if (!payment) throw new ApiError(404, 'Payment record not found');
+
+    const reverseAmount = Number(payment.amount) || 0;
+
+    if (reverseAmount > 0 && payment.partyId) {
+      if (payment.type === 'RECEIPT') {
+        const customer = await Customer.findOne({ _id: payment.partyId, businessId }).session(session);
+        if (customer) {
+          const nextBalance = parseFloat(((customer.outstandingBalance || 0) + reverseAmount).toFixed(2));
+          customer.outstandingBalance = nextBalance;
+          await customer.save({ session });
+
+          await LedgerTransaction.create([{
+            businessId,
+            partyType: 'Customer',
+            partyId: customer._id,
+            customerId: customer._id,
+            type: 'ADJUSTMENT',
+            debit: reverseAmount,
+            credit: 0,
+            balance: nextBalance,
+            referenceId: payment._id,
+            referenceNumber: payment.paymentNumber,
+            referenceType: 'PaymentDelete',
+            notes: `Reversed deleted Receipt ${payment.paymentNumber}`,
+            createdBy: userId
+          }], { session });
+        }
+      } else if (payment.type === 'PAYMENT') {
+        const supplier = await Supplier.findOne({ _id: payment.partyId, businessId }).session(session);
+        if (supplier) {
+          const nextBalance = parseFloat(((supplier.outstandingBalance || 0) + reverseAmount).toFixed(2));
+          supplier.outstandingBalance = nextBalance;
+          await supplier.save({ session });
+
+          await LedgerTransaction.create([{
+            businessId,
+            partyType: 'Supplier',
+            partyId: supplier._id,
+            supplierId: supplier._id,
+            type: 'ADJUSTMENT',
+            debit: 0,
+            credit: reverseAmount,
+            balance: nextBalance,
+            referenceId: payment._id,
+            referenceNumber: payment.paymentNumber,
+            referenceType: 'PaymentDelete',
+            notes: `Reversed deleted Payment ${payment.paymentNumber}`,
+            createdBy: userId
+          }], { session });
+        }
+      }
+    }
+
+    await Payment.deleteOne({ _id: payment._id, businessId }).session(session);
+
+    await session.commitTransaction();
+    session.endSession();
+    return payment;
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    throw error;
+  }
+};
+
 export const processPayment = async ({ businessId, userId, paymentData }) => {
   const session = await mongoose.startSession();
   session.startTransaction();

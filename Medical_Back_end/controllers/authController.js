@@ -169,6 +169,36 @@ export const getProfile = async (req, res, next) => {
   }
 };
 0
+export const updateProfile = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      throw new ApiError(404, 'User not found');
+    }
+
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const mobile = typeof req.body?.mobile === 'string' ? req.body.mobile.trim() : '';
+
+    if (!name) throw new ApiError(400, 'Name is required');
+    if (!mobile) throw new ApiError(400, 'Mobile number is required');
+
+    if (mobile !== user.mobile) {
+      const existingMobile = await User.findOne({ _id: { $ne: user._id }, mobile });
+      if (existingMobile) {
+        throw new ApiError(400, 'Another account already uses this mobile number');
+      }
+    }
+
+    user.name = name;
+    user.mobile = mobile;
+    await user.save();
+
+    res.status(200).json(new ApiResponse(200, { user }, 'Profile updated successfully'));
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -212,7 +242,7 @@ export const forgotPassword = async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     res.status(200).json(
-      new ApiResponse(200, { resetToken }, 'Password reset token generated. Check your email (or use this token).')
+      new ApiResponse(200, { resetToken }, 'Password reset link generated. It expires in 10 minutes.')
     );
   }
   catch (error) {

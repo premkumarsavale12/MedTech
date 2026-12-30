@@ -2,7 +2,20 @@ import Sale from '../models/Sale.js';
 import Business from '../models/Business.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
-import crypto from 'crypto';
+import { logAudit } from '../utils/auditLogger.js';
+import {
+  getGstPortalStatus,
+  requestEInvoice,
+  requestCancelEInvoice,
+  requestEWayBill,
+  requestCancelEWayBill
+} from '../services/gstPortalService.js';
+
+export const getComplianceStatus = async (_req, res, next) => {
+  try {
+    res.status(200).json(new ApiResponse(200, getGstPortalStatus(), 'Compliance portal status retrieved'));
+  } catch (error) { next(error); }
+};
 
 export const generateEInvoice = async (req, res, next) => {
   try {
@@ -11,32 +24,62 @@ export const generateEInvoice = async (req, res, next) => {
 
     const sale = await Sale.findOne({ _id: saleId, businessId });
     if (!sale) throw new ApiError(404, 'Sale invoice not found');
+    if (sale.status === 'cancelled') throw new ApiError(400, 'Cannot generate E-Invoice for a cancelled sale');
 
     const business = await Business.findById(businessId);
-
-    // Generate compliant 64-char hex IRN hash
-    const rawData = `${business?.gstin || '27AAAAA0000A1Z5'}${sale.invoiceNumber}${sale.invoiceDate.toISOString()}`;
-    const irn = crypto.createHash('sha256').update(rawData).digest('hex');
-    const ackNo = `${Date.now()}`.slice(-10);
-    const ackDate = new Date();
-    const qrPayload = `GSTIN:${business?.gstin || ''}|INV:${sale.invoiceNumber}|DT:${ackDate.toISOString().split('T')[0]}|VAL:${sale.grandTotal}|IRN:${irn}`;
     const baseUrl = `${req.protocol || 'http'}://${req.get('host') || 'localhost:5173'}`;
-    const invoiceUrl = `${baseUrl}/sales/${sale._id}`;
 
-    sale.irn = irn;
-    sale.ackNo = ackNo;
-    sale.ackDate = ackDate;
-    sale.signedQRCode = `${invoiceUrl}?qr=${encodeURIComponent(qrPayload)}`;
+    const result = await requestEInvoice({ sale, business, baseUrl });
+
+    sale.irn = result.irn;
+    sale.ackNo = result.ackNo;
+    sale.ackDate = result.ackDate;
+    sale.signedQRCode = result.signedQRCode;
     await sale.save();
 
-    res.status(200).json(new ApiResponse(200, {
-      irn,
-      ackNo,
-      ackDate,
-      signedQRCode: sale.signedQRCode
-    }, 'E-Invoice generated successfully'));
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'GENERATE_EINVOICE',
+      module: 'Compliance',
+      details: `Generated IRN (${result.mode}) for ${sale.invoiceNumber}`,
+      ipAddress: req.ip
+    });
+
+    res.status(200).json(new ApiResponse(200, result, `E-Invoice generated (${result.mode} mode)`));
   } catch (error) { next(error); }
 };
+
+export const cancelEInvoice = async (req, res, next) => {
+  try {
+    const { saleId, reason } = req.body;
+    const businessId = req.user.businessId;
+    const sale = await Sale.findOne({ _id: saleId, businessId });
+    if (!sale) throw new ApiError(404, 'Sale invoice not found');
+    if (!sale.irn) throw new ApiError(400, 'E-Invoice has not been generated for this sale');
+
+    const result = await requestCancelEInvoice({ sale, reason });
+
+    sale.irn = undefined;
+    sale.ackNo = undefined;
+    sale.ackDate = undefined;
+    await sale.save();
+
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CANCEL_EINVOICE',
+      module: 'Compliance',
+      details: `Cancelled IRN (${result.mode}) for ${sale.invoiceNumber}`,
+      ipAddress: req.ip
+    });
+
+    res.status(200).json(new ApiResponse(200, { sale, mode: result.mode }, 'E-Invoice IRN cancelled'));
+  } catch (error) { next(error); }
+};
+
 export const generateEWayBill = async (req, res, next) => {
   try {
     const { saleId, transporterId, transporterName, vehicleNumber, distanceKm } = req.body;
@@ -44,23 +87,66 @@ export const generateEWayBill = async (req, res, next) => {
 
     const sale = await Sale.findOne({ _id: saleId, businessId });
     if (!sale) throw new ApiError(404, 'Sale invoice not found');
+    if (sale.status === 'cancelled') throw new ApiError(400, 'Cannot generate E-Way Bill for a cancelled sale');
 
-    const ewayBillNo = `EWB${Date.now()}`.slice(0, 15);
-    const validUntil = new Date();
-    validUntil.setDate(validUntil.getDate() + Math.max(1, Math.ceil((distanceKm || 100) / 200)));
+    const result = await requestEWayBill({
+      sale,
+      transporterId,
+      transporterName,
+      vehicleNumber,
+      distanceKm
+    });
 
-    sale.ewayBillNo = ewayBillNo;
-    sale.ewayBillDate = new Date();
+    sale.ewayBillNo = result.ewayBillNo;
+    sale.ewayBillDate = result.ewayBillDate;
     sale.vehicleNumber = vehicleNumber || '';
     await sale.save();
 
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'GENERATE_EWAY_BILL',
+      module: 'Compliance',
+      details: `Generated E-Way Bill ${result.ewayBillNo} (${result.mode}) for ${sale.invoiceNumber}`,
+      ipAddress: req.ip
+    });
+
     res.status(200).json(new ApiResponse(200, {
-      ewayBillNo,
-      ewayBillDate: sale.ewayBillDate,
-      validUntil,
+      ...result,
       transporterId,
       transporterName,
       vehicleNumber
-    }, 'E-Way Bill generated successfully'));
+    }, `E-Way Bill generated (${result.mode} mode)`));
+  } catch (error) { next(error); }
+};
+
+export const cancelEWayBill = async (req, res, next) => {
+  try {
+    const { saleId, reason } = req.body;
+    const businessId = req.user.businessId;
+    const sale = await Sale.findOne({ _id: saleId, businessId });
+    if (!sale) throw new ApiError(404, 'Sale invoice not found');
+    if (!sale.ewayBillNo) throw new ApiError(400, 'No active E-Way Bill found for this sale');
+
+    const oldNo = sale.ewayBillNo;
+    const result = await requestCancelEWayBill({ sale, reason });
+
+    sale.ewayBillNo = undefined;
+    sale.ewayBillDate = undefined;
+    sale.vehicleNumber = undefined;
+    await sale.save();
+
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CANCEL_EWAY_BILL',
+      module: 'Compliance',
+      details: `Cancelled E-Way Bill ${oldNo} (${result.mode}) for ${sale.invoiceNumber}`,
+      ipAddress: req.ip
+    });
+
+    res.status(200).json(new ApiResponse(200, { sale, mode: result.mode }, 'E-Way Bill cancelled'));
   } catch (error) { next(error); }
 };

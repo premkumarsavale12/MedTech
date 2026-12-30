@@ -8,6 +8,7 @@ import Business from '../models/Business.js';
 import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
+import { logAudit } from '../utils/auditLogger.js';
 
 export const createPurchase = async (req, res, next) => {
   try {
@@ -29,6 +30,16 @@ export const createPurchase = async (req, res, next) => {
     purchase.qrCodeUrl = qrValue;
     purchase.signedQRCode = qrValue;
     await purchase.save();
+
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CREATE_PURCHASE',
+      module: 'Purchases',
+      details: `Recorded purchase ${purchase.purchaseNumber} (₹${purchase.grandTotal})`,
+      ipAddress: req.ip
+    });
 
     res.status(201).json(new ApiResponse(201, { purchase }, `Purchase ${purchase.purchaseNumber} recorded successfully`));
   } catch (error) { next(error); }
@@ -93,6 +104,16 @@ export const updatePurchase = async (req, res, next) => {
       userId: req.user._id,
       purchaseData: req.body
     });
+    await logAudit({
+      businessId: req.user.businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'UPDATE_PURCHASE',
+      module: 'Purchases',
+      details: `Updated purchase ${purchase.purchaseNumber}`,
+      ipAddress: req.ip
+    });
+
     res.status(200).json(new ApiResponse(200, { purchase }, `Purchase ${purchase.purchaseNumber} updated successfully`));
   } catch (error) { next(error); }
 };
@@ -104,6 +125,16 @@ export const cancelPurchase = async (req, res, next) => {
       businessId: req.user.businessId,
       userId: req.user._id
     });
+    await logAudit({
+      businessId: req.user.businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CANCEL_PURCHASE',
+      module: 'Purchases',
+      details: `Cancelled purchase ${purchase.purchaseNumber}`,
+      ipAddress: req.ip
+    });
+
     res.status(200).json(new ApiResponse(200, { purchase }, `Purchase ${purchase.purchaseNumber} cancelled`));
   } catch (error) { next(error); }
 };

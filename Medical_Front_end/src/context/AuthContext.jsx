@@ -105,8 +105,29 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateProfile = async (data) => {
+    try {
+      const res = await axios.put('/auth/profile', data);
+      setUser((prev) => ({ ...prev, ...res.data.user }));
+      toast.success(res.message || 'Profile updated');
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const registerUser = async (data) => {
+    try {
+      const res = await axios.post('/auth/register', data);
+      toast.success(res.message || 'Registration successful');
+      return res.data;
+    } catch {
+      return null;
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, changePassword, switchBusiness, deleteBusiness }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, changePassword, updateProfile, registerUser, switchBusiness, deleteBusiness }}>
       {!loading && children}
     </AuthContext.Provider>
   );

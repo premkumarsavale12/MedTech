@@ -1,15 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Trash2, Search } from 'lucide-react';
 
 const PurchaseForm = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const fromDocumentId = searchParams.get('fromDocument');
+  const isEditMode = Boolean(id);
   const [suppliers, setSuppliers] = useState([]);
   const [supplierId, setSupplierId] = useState('');
   const [supplierInvoiceNumber, setSupplierInvoiceNumber] = useState('');
   const [purchaseDate, setPurchaseDate] = useState(new Date().toISOString().split('T')[0]);
+  const [loadingPurchase, setLoadingPurchase] = useState(isEditMode);
 
   // Product search
   const [productSearch, setProductSearch] = useState('');
@@ -33,10 +38,83 @@ const PurchaseForm = () => {
       try {
         const res = await api.get('/suppliers', { params: { limit: 100 } });
         setSuppliers(res.data.suppliers || []);
-      } catch (err) { }
+      } catch { }
     };
     fetchSuppliers();
   }, []);
+
+  useEffect(() => {
+    if (!id) return;
+    const loadPurchase = async () => {
+      try {
+        const res = await api.get(`/purchases/${id}`);
+        const purchase = res.data.purchase;
+        if (purchase.status !== 'active') {
+          toast.error('Only active purchases can be edited');
+          navigate(`/purchases/${id}`);
+          return;
+        }
+        setSupplierId(purchase.supplierId?._id || purchase.supplierId || '');
+        setSupplierInvoiceNumber(purchase.supplierInvoiceNumber || '');
+        setPurchaseDate(purchase.purchaseDate ? new Date(purchase.purchaseDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
+        setAmountPaid(Number(purchase.amountPaid) || 0);
+        if (purchase.payments?.[0]?.mode) setPaymentMode(purchase.payments[0].mode);
+        setItems((purchase.items || []).map((item) => ({
+          productId: item.productId?._id || item.productId,
+          name: item.name,
+          sku: item.sku,
+          quantity: Number(item.quantity) || 1,
+          purchasePrice: Number(item.purchasePrice) || 0,
+          sellingPrice: Number(item.sellingPrice) || 0,
+          mrp: Number(item.mrp) || 0,
+          gstRate: Number(item.gstRate) || 0,
+          batchNumber: item.batchNumber || '',
+          expiryDate: item.expiryDate ? new Date(item.expiryDate).toISOString().split('T')[0] : '',
+          discount: Number(item.discount) || 0
+        })));
+      } catch {
+        navigate('/purchases');
+      } finally {
+        setLoadingPurchase(false);
+      }
+    };
+    loadPurchase();
+  }, [id, navigate]);
+
+  useEffect(() => {
+    if (!fromDocumentId || isEditMode) return;
+    const loadFromDoc = async () => {
+      try {
+        const res = await api.get(`/documents/${fromDocumentId}`);
+        const doc = res.data.document;
+        if (doc?.partyId) setSupplierId(doc.partyId);
+        const mapped = (doc?.items || [])
+          .filter((it) => it.productId)
+          .map((it) => ({
+            productId: it.productId,
+            name: it.name,
+            sku: it.sku || '',
+            quantity: Number(it.quantity) || 1,
+            purchasePrice: Number(it.rate) || 0,
+            sellingPrice: 0,
+            mrp: 0,
+            gstRate: Number(it.gstRate) || 0,
+            batchNumber: '',
+            expiryDate: '',
+            discount: Number(it.discount) || 0
+          }));
+        if (mapped.length > 0) {
+          setItems(mapped);
+          toast.success(`Loaded ${mapped.length} item(s) from ${doc.documentNumber}`);
+        } else {
+          toast('Document items have no linked products. Search and add products below.');
+        }
+      } catch {
+        // Handled by interceptor
+      }
+    };
+    loadFromDoc();
+  }, [fromDocumentId, isEditMode]);
 
   const handleSupplierChange = (selectedSupplierId) => {
     setSupplierId(selectedSupplierId);
@@ -123,15 +201,29 @@ const PurchaseForm = () => {
         }] : []
       };
 
-      const res = await api.post('/purchases', payload);
-      toast.success(res.message || 'Purchase recorded successfully');
-      navigate('/purchases');
-    } catch (err) {
+      const res = isEditMode
+        ? await api.put(`/purchases/${id}`, payload)
+        : await api.post('/purchases', payload);
+
+      if (!isEditMode && fromDocumentId && res.data?.purchase?.purchaseNumber) {
+        await api.put(`/documents/${fromDocumentId}/status`, {
+          status: 'converted',
+          convertedToInvoice: res.data.purchase.purchaseNumber
+        }).catch(() => {});
+      }
+
+      toast.success(res.message || (isEditMode ? 'Purchase updated successfully' : 'Purchase recorded successfully'));
+      navigate(isEditMode ? `/purchases/${id}` : '/purchases');
+    } catch {
       // handled
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (loadingPurchase) {
+    return <div className="py-16 text-center text-xs text-gray-400">Loading purchase...</div>;
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-12">
@@ -139,7 +231,9 @@ const PurchaseForm = () => {
         <Link to="/purchases" className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-900 font-medium">
           <ArrowLeft className="w-4 h-4" /> Back to Purchases
         </Link>
-        <h1 className="text-xl font-bold text-gray-900">Record Inward Purchase</h1>
+        <h1 className="text-xl font-bold text-gray-900">
+          {isEditMode ? 'Edit Inward Purchase' : 'Record Inward Purchase'}
+        </h1>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -149,9 +243,10 @@ const PurchaseForm = () => {
             <label className="block text-gray-600 font-medium mb-1">Select Supplier *</label>
             <select
               required
+              disabled={isEditMode}
               value={supplierId}
               onChange={e => handleSupplierChange(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:ring-1 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
             >
               <option value="">-- Choose Vendor --</option>
               {suppliers.map(s => (
@@ -329,9 +424,10 @@ const PurchaseForm = () => {
                 <input
                   type="number"
                   step="0.01"
+                  disabled={isEditMode}
                   value={amountPaid}
                   onChange={e => setAmountPaid(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-right font-bold"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-right font-bold disabled:bg-gray-100"
                 />
               </div>
             </div>
@@ -369,7 +465,9 @@ const PurchaseForm = () => {
             disabled={submitting || items.length === 0}
             className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm disabled:opacity-50"
           >
-            {submitting ? 'Recording Purchase...' : 'Complete Inward Purchase ✓'}
+            {submitting
+              ? (isEditMode ? 'Updating Purchase...' : 'Recording Purchase...')
+              : (isEditMode ? 'Update Purchase ✓' : 'Complete Inward Purchase ✓')}
           </button>
         </div>
       </form>

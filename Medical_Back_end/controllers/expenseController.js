@@ -4,6 +4,7 @@ import Sequence from '../models/Sequence.js';
 import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
+import { logAudit } from '../utils/auditLogger.js';
 
 export const createExpense = async (req, res, next) => {
   try {
@@ -131,7 +132,63 @@ export const getCategories = async (req, res, next) => {
 export const createCategory = async (req, res, next) => {
   try {
     const businessId = req.user.businessId;
-    const category = await ExpenseCategory.create({ ...req.body, businessId });
+    const name = req.body?.name?.trim();
+    if (!name) throw new ApiError(400, 'Category name is required');
+
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const duplicate = await ExpenseCategory.findOne({ businessId, name: new RegExp(`^${escaped}$`, 'i') });
+    if (duplicate) throw new ApiError(400, `Expense category "${name}" already exists`);
+
+    const category = await ExpenseCategory.create({ name, businessId });
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CREATE_EXPENSE_CATEGORY',
+      module: 'Expenses',
+      details: `Created expense category ${name}`,
+      ipAddress: req.ip
+    });
+
     res.status(201).json(new ApiResponse(201, { category }, 'Category created'));
+  } catch (error) { next(error); }
+};
+
+export const updateCategory = async (req, res, next) => {
+  try {
+    const businessId = req.user.businessId;
+    const { id } = req.params;
+    const name = req.body?.name?.trim();
+    if (!name) throw new ApiError(400, 'Category name is required');
+
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const duplicate = await ExpenseCategory.findOne({ _id: { $ne: id }, businessId, name: new RegExp(`^${escaped}$`, 'i') });
+    if (duplicate) throw new ApiError(400, `Expense category "${name}" already exists`);
+
+    const category = await ExpenseCategory.findOneAndUpdate(
+      { _id: id, businessId },
+      { name },
+      { new: true }
+    );
+    if (!category) throw new ApiError(404, 'Expense category not found');
+
+    res.status(200).json(new ApiResponse(200, { category }, 'Category updated'));
+  } catch (error) { next(error); }
+};
+
+export const deleteCategory = async (req, res, next) => {
+  try {
+    const businessId = req.user.businessId;
+    const { id } = req.params;
+
+    const inUse = await Expense.countDocuments({ businessId, categoryId: id });
+    if (inUse > 0) {
+      throw new ApiError(400, `Cannot delete category because it is used by ${inUse} expense(s)`);
+    }
+
+    const category = await ExpenseCategory.findOneAndDelete({ _id: id, businessId });
+    if (!category) throw new ApiError(404, 'Expense category not found');
+
+    res.status(200).json(new ApiResponse(200, {}, 'Category deleted'));
   } catch (error) { next(error); }
 };

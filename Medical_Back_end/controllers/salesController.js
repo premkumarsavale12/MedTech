@@ -7,6 +7,7 @@ import LedgerTransaction from '../models/LedgerTransaction.js';
 import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
+import { logAudit } from '../utils/auditLogger.js';
 import mongoose from 'mongoose';
 import { restoreGodownStock } from '../services/godownStockService.js';
 
@@ -33,6 +34,16 @@ export const createSale = async (req, res, next) => {
     populatedSale.signedQRCode = qrValue;
     await populatedSale.save();
 
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CREATE_SALE',
+      module: 'Sales',
+      details: `Created invoice ${populatedSale.invoiceNumber} (₹${populatedSale.grandTotal})`,
+      ipAddress: req.ip
+    });
+
     res.status(201).json(new ApiResponse(201, { sale: populatedSale }, `Invoice ${sale.invoiceNumber} created successfully`));
   } catch (error) {
     next(error);
@@ -50,6 +61,16 @@ export const updateSale = async (req, res, next) => {
 
     const populatedSale = await Sale.findById(sale._id)
       .populate({ path: 'createdBy', select: 'name', model: User });
+    await logAudit({
+      businessId: req.user.businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'UPDATE_SALE',
+      module: 'Sales',
+      details: `Updated invoice ${populatedSale.invoiceNumber} (₹${populatedSale.grandTotal})`,
+      ipAddress: req.ip
+    });
+
     res.status(200).json(new ApiResponse(200, { sale: populatedSale }, `Invoice ${sale.invoiceNumber} updated successfully`));
   } catch (error) {
     next(error);
@@ -211,6 +232,16 @@ export const cancelSale = async (req, res, next) => {
 
     await session.commitTransaction();
     session.endSession();
+
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CANCEL_SALE',
+      module: 'Sales',
+      details: `Cancelled invoice ${sale.invoiceNumber}`,
+      ipAddress: req.ip
+    });
 
     res.status(200).json(new ApiResponse(200, { sale }, 'Invoice cancelled and stock restored'));
   } catch (error) {

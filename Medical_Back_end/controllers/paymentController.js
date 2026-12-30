@@ -1,13 +1,14 @@
-import { processPayment } from '../services/paymentService.js';
+import { processPayment, updatePaymentRecord, deletePaymentRecord } from '../services/paymentService.js';
 import Payment from '../models/Payment.js';
 import User from '../models/User.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
+import { logAudit } from '../utils/auditLogger.js';
 
 export const createPayment = async (req, res, next) => {
   try {
-    if (!['admin', 'superAdmin'].includes(req.user.role)) {
-      throw new ApiError(403, 'Only admin users can record payments and receipts');
+    if (!['admin', 'superAdmin', 'accountant'].includes(req.user.role)) {
+      throw new ApiError(403, 'Only admin or accountant users can record payments and receipts');
     }
 
     const businessId = req.user.businessId;
@@ -15,6 +16,16 @@ export const createPayment = async (req, res, next) => {
       businessId,
       userId: req.user._id,
       paymentData: req.body
+    });
+
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'CREATE_PAYMENT',
+      module: 'Payments',
+      details: `${payment.type} ${payment.paymentNumber} (${payment.partyName}) ₹${payment.amount}`,
+      ipAddress: req.ip
     });
 
     res.status(201).json(new ApiResponse(201, { payment }, `Payment ${payment.paymentNumber} recorded successfully`));
@@ -49,35 +60,26 @@ export const getPayments = async (req, res, next) => {
 
 export const updatePayment = async (req, res, next) => {
   try {
-    if (!['admin', 'superAdmin'].includes(req.user.role)) {
-      throw new ApiError(403, 'Only admin users can update payments and receipts');
+    if (!['admin', 'superAdmin', 'accountant'].includes(req.user.role)) {
+      throw new ApiError(403, 'Only admin or accountant users can update payments and receipts');
     }
 
-    const { id } = req.params;
-    const businessId = req.user.businessId;
-    const { partyName, amount, paymentMode, referenceNumber, notes, date } = req.body;
+    const payment = await updatePaymentRecord({
+      paymentId: req.params.id,
+      businessId: req.user.businessId,
+      userId: req.user._id,
+      updatePayload: req.body
+    });
 
-    const updateData = {};
-    if (partyName !== undefined) updateData.partyName = partyName;
-    if (amount !== undefined && amount !== '') updateData.amount = Number(amount);
-    if (paymentMode) updateData.paymentMode = paymentMode;
-    if (referenceNumber !== undefined) updateData.referenceNumber = referenceNumber;
-    if (notes !== undefined) updateData.notes = notes;
-    if (date) updateData.date = new Date(date);
-
-    if (Object.keys(updateData).length === 0) {
-      throw new ApiError(400, 'At least one field is required to update the payment');
-    }
-
-    const payment = await Payment.findOneAndUpdate(
-      { _id: id, businessId },
-      updateData,
-      { new: true }
-    );
-
-    if (!payment) {
-      throw new ApiError(404, 'Payment record not found');
-    }
+    await logAudit({
+      businessId: req.user.businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'UPDATE_PAYMENT',
+      module: 'Payments',
+      details: `Updated ${payment.paymentNumber} amount ₹${payment.amount}`,
+      ipAddress: req.ip
+    });
 
     res.status(200).json(new ApiResponse(200, { payment }, 'Payment updated successfully'));
   } catch (error) { next(error); }
@@ -85,17 +87,25 @@ export const updatePayment = async (req, res, next) => {
 
 export const deletePayment = async (req, res, next) => {
   try {
-    if (!['admin', 'superAdmin'].includes(req.user.role)) {
-      throw new ApiError(403, 'Only admin users can delete payments and receipts');
+    if (!['admin', 'superAdmin', 'accountant'].includes(req.user.role)) {
+      throw new ApiError(403, 'Only admin or accountant users can delete payments and receipts');
     }
 
-    const { id } = req.params;
-    const businessId = req.user.businessId;
+    const deleted = await deletePaymentRecord({
+      paymentId: req.params.id,
+      businessId: req.user.businessId,
+      userId: req.user._id
+    });
 
-    const payment = await Payment.findOneAndDelete({ _id: id, businessId });
-    if (!payment) {
-      throw new ApiError(404, 'Payment record not found');
-    }
+    await logAudit({
+      businessId: req.user.businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'DELETE_PAYMENT',
+      module: 'Payments',
+      details: `Deleted ${deleted.paymentNumber} (${deleted.partyName}) ₹${deleted.amount}`,
+      ipAddress: req.ip
+    });
 
     res.status(200).json(new ApiResponse(200, {}, 'Payment deleted successfully'));
   } catch (error) { next(error); }

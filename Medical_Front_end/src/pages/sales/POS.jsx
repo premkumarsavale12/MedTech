@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../../utils/axios';
 import toast from 'react-hot-toast';
 import { Search, X, Plus, Minus, Trash2, ShoppingCart, User, Phone, Clock3, UserPlus, Check } from 'lucide-react';
@@ -201,6 +201,8 @@ const PaymentModal = ({ total, initialPayments, onConfirm, onClose }) => {
 const POS = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const fromDocumentId = searchParams.get('fromDocument');
   const isEditMode = Boolean(id);
   const searchRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -272,6 +274,54 @@ const POS = () => {
     };
     loadSale();
   }, [id, navigate]);
+
+  useEffect(() => {
+    if (!fromDocumentId || id) return;
+    const loadFromQuotation = async () => {
+      try {
+        const res = await api.get(`/documents/${fromDocumentId}`);
+        const doc = res.data?.document;
+        if (!doc) return;
+        if (doc.partyId) setCustomerId(doc.partyId);
+        if (doc.partyName) setCustomerName(doc.partyName);
+        if (doc.notes) setNotes(doc.notes);
+
+        const linkedItems = (doc.items || [])
+          .filter((item) => item.productId)
+          .map((item) => {
+            const rate = Number(item.rate) || 0;
+            const quantity = Number(item.quantity) || 1;
+            const discount = Number(item.discount) || 0;
+            const gstRate = Number(item.gstRate) || 0;
+            const taxable = rate * quantity * (1 - discount / 100);
+            const fallbackTotal = parseFloat((taxable + (taxable * gstRate) / 100).toFixed(2));
+            return {
+              productId: item.productId,
+              name: item.name,
+              sku: item.sku || '',
+              unit: 'pcs',
+              rate,
+              mrp: rate,
+              gstRate,
+              quantity,
+              discount,
+              hsnCode: '',
+              total: Number(item.total) || fallbackTotal
+            };
+          });
+
+        if (linkedItems.length > 0) {
+          setCart(linkedItems);
+          toast.success(`Loaded ${linkedItems.length} item(s) from ${doc.documentNumber}`);
+        } else {
+          toast('Quotation has no linked inventory products. Search and add products to cart.');
+        }
+      } catch {
+        // Handled by interceptor
+      }
+    };
+    loadFromQuotation();
+  }, [fromDocumentId, id]);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -462,6 +512,12 @@ const POS = () => {
       const res = isEditMode
         ? await api.put(`/sales/${id}`, payload)
         : await api.post('/sales', payload);
+      if (!isEditMode && fromDocumentId && res.data?.sale?.invoiceNumber) {
+        await api.put(`/documents/${fromDocumentId}/status`, {
+          status: 'converted',
+          convertedToInvoice: res.data.sale.invoiceNumber
+        }).catch(() => {});
+      }
       toast.success(res.message);
       setShowPayModal(false);
       navigate(`/sales/${res.data.sale._id}`);

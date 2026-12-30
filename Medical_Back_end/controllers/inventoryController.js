@@ -4,6 +4,7 @@ import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
+import { logAudit } from '../utils/auditLogger.js';
 
 export const manualStockAdjustment = async (req, res, next) => {
   try {
@@ -24,6 +25,16 @@ export const manualStockAdjustment = async (req, res, next) => {
       type,
       notes: notes || 'Manual adjustment',
       userId: req.user._id
+    });
+
+    await logAudit({
+      businessId,
+      userId: req.user._id,
+      userName: req.user.name,
+      action: 'STOCK_ADJUSTMENT',
+      module: 'Inventory',
+      details: `${type} ${quantity} for ${product.name} (${notes || 'Manual adjustment'})`,
+      ipAddress: req.ip
     });
 
     res.status(200).json(new ApiResponse(200, { product }, 'Stock adjusted successfully'));

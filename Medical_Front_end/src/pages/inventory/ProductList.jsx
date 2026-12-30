@@ -6,7 +6,7 @@ import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
 import SearchFilter from '../../components/ui/SearchFilter';
 import { showSuccess } from '../../utils/swal';
-import { Plus, Edit, Trash2, Activity, Upload, Download, FileSpreadsheet, X, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Plus, Edit, Trash2, Activity, Upload, Download, FileSpreadsheet, X, CheckCircle, AlertTriangle, SlidersHorizontal } from 'lucide-react';
 
 const defaultApiUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
   ? 'http://localhost:5000'
@@ -43,6 +43,12 @@ const ProductList = () => {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const fileInputRef = useRef(null);
+
+  const [adjustProduct, setAdjustProduct] = useState(null);
+  const [adjustType, setAdjustType] = useState('ADJUSTMENT_ADD');
+  const [adjustQty, setAdjustQty] = useState('');
+  const [adjustNotes, setAdjustNotes] = useState('');
+  const [adjusting, setAdjusting] = useState(false);
 
   const fetchProducts = async () => {
     try {
@@ -158,6 +164,33 @@ const ProductList = () => {
     }
   };
 
+  const handleAdjustStock = async (e) => {
+    e.preventDefault();
+    const qty = Number(adjustQty);
+    if (!adjustProduct || !Number.isFinite(qty) || qty <= 0) {
+      toast.error('Enter a valid quantity greater than 0');
+      return;
+    }
+    setAdjusting(true);
+    try {
+      const res = await axios.post('/inventory/adjust', {
+        productId: adjustProduct._id,
+        type: adjustType,
+        quantity: qty,
+        notes: adjustNotes.trim() || 'Manual adjustment'
+      });
+      toast.success(res.message || 'Stock adjusted');
+      setAdjustProduct(null);
+      setAdjustQty('');
+      setAdjustNotes('');
+      fetchProducts();
+    } catch {
+      // Handled by interceptor
+    } finally {
+      setAdjusting(false);
+    }
+  };
+
   const columns = [
     {
       header: 'Product', cell: (row) => (
@@ -209,6 +242,19 @@ const ProductList = () => {
           <Link to={`/inventory/products/${row._id}`} className="text-blue-600 hover:text-blue-800 p-1">
             <Edit className="w-4 h-4" />
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setAdjustProduct(row);
+              setAdjustType('ADJUSTMENT_ADD');
+              setAdjustQty('');
+              setAdjustNotes('');
+            }}
+            className="text-emerald-600 hover:text-emerald-800 p-1"
+            title="Adjust Stock"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+          </button>
           <Link to={`/inventory/movements/${row._id}`} className="text-purple-600 hover:text-purple-800 p-1" title="Stock History">
             <Activity className="w-4 h-4" />
           </Link>
@@ -300,6 +346,75 @@ const ProductList = () => {
         <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
+      {/* Quick Stock Adjustment Modal */}
+      {adjustProduct && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
+            <div className="flex justify-between items-center px-5 py-4 border-b border-gray-100 bg-gray-50">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Adjust Stock</h3>
+                <p className="text-xs text-gray-500">{adjustProduct.name} (Current: {adjustProduct.currentStock})</p>
+              </div>
+              <button type="button" onClick={() => setAdjustProduct(null)}>
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+            <form onSubmit={handleAdjustStock} className="p-5 space-y-3.5 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Type</label>
+                  <select
+                    value={adjustType}
+                    onChange={(e) => setAdjustType(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"
+                  >
+                    <option value="ADJUSTMENT_ADD">Add (+)</option>
+                    <option value="ADJUSTMENT_SUBTRACT">Reduce (-)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-gray-600 font-medium mb-1">Quantity *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={adjustQty}
+                    onChange={(e) => setAdjustQty(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg font-bold"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-gray-600 font-medium mb-1">Notes</label>
+                <input
+                  type="text"
+                  value={adjustNotes}
+                  onChange={(e) => setAdjustNotes(e.target.value)}
+                  placeholder="Reason for adjustment"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAdjustProduct(null)}
+                  className="px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={adjusting}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {adjusting ? 'Saving...' : 'Apply'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Bulk Import CSV / Excel Modal */}
       {showImportModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
@@ -375,6 +490,9 @@ const ProductList = () => {
                   <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-1.5">
                     <div><span className="font-semibold text-gray-900">Name*</span>: Product name</div>
                     <div><span className="font-semibold text-gray-900">SKU*</span>: Unique item code</div>
+                    <div><span className="font-semibold">Category</span>: Product category</div>
+                    <div><span className="font-semibold">Brand</span>: Manufacturer/Brand</div>
+                    <div><span className="font-semibold">Unit</span>: strip, btl, box, tab</div>
                     <div><span className="font-semibold">Barcode</span>: EAN/UPC barcode</div>
                     <div><span className="font-semibold">HSN_Code</span>: Tax HSN code</div>
                     <div><span className="font-semibold">GST_Rate</span>: 0, 5, 12, 18, 28</div>
