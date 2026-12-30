@@ -17,7 +17,6 @@ const ForgotPassword = () => {
       setResetToken(res.data?.resetToken || '');
       setSuccess(true);
     } catch {
-      // The API and Axios interceptor handle the visible error.
     }
   };
 
@@ -58,7 +57,7 @@ const ForgotPassword = () => {
               <Input
                 label="Email address"
                 type="email"
-                {...register('email', { 
+                {...register('email', {
                   required: 'Email is required',
                   pattern: {
                     value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
@@ -79,7 +78,6 @@ const ForgotPassword = () => {
               </div>
             </form>
           )}
-          
           {!success && (
             <div className="mt-6 text-center text-sm text-gray-600">
               <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500">
@@ -92,5 +90,4 @@ const ForgotPassword = () => {
     </main>
   );
 };
-
 export default ForgotPassword;

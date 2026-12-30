@@ -492,5 +492,4 @@ const ChatInterface = forwardRef(({ compact = false }, ref) => {
 });
 
 ChatInterface.displayName = 'ChatInterface';
-
 export default ChatInterface;

@@ -310,5 +310,4 @@ const Godowns = () => {
     </div>
   );
 };
-
 export default Godowns;

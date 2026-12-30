@@ -43,7 +43,6 @@ export const register = async (req, res, next) => {
 
     // Remove password from response
     user.password = undefined;
-    
 
     res.status(201).json(
       new ApiResponse(201, { user, token }, 'User registered successfully')
@@ -115,7 +114,7 @@ export const login = async (req, res, next) => {
       : null;
     const tenantDatabaseName = business
       ? await ensureBusinessTenantDatabase(business)
-      
+
       : '';
     user.password = undefined;
 
@@ -156,7 +155,7 @@ export const getProfile = async (req, res, next) => {
     next(error);
   }
 };
-
+0
 export const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;

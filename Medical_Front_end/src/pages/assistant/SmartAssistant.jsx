@@ -120,5 +120,4 @@ const SmartAssistant = () => {
     </div>
   );
 };
-
 export default SmartAssistant;

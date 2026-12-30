@@ -117,8 +117,8 @@ const InvoiceView = ({ publicView = false }) => {
           </div>
           {sale.doctorName && (
             <div className="sm:text-right">
-              <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Prescribed By</p>
-              <p className="font-semibold text-gray-800">Dr. {sale.doctorName}</p>
+              <p className="text-xs text-gray-500 uppercase font-semibold mb-1"></p>
+              <p className="font-semibold text-gray-800"> {sale.doctorName}</p>
             </div>
           )}
         </div>
@@ -126,36 +126,36 @@ const InvoiceView = ({ publicView = false }) => {
         {/* Items Table */}
         <div className="overflow-x-auto mb-6 print:overflow-visible">
           <table className="w-full min-w-[540px] border-collapse">
-          <thead>
-            <tr className="border-b-2 border-gray-800">
-              <th className="py-2 text-left text-sm">#</th>
-              <th className="py-2 text-left text-sm">Description</th>
-              <th className="py-2 text-center text-sm">HSN</th>
-              <th className="py-2 text-right text-sm">Qty</th>
-              <th className="py-2 text-right text-sm">Rate</th>
-              <th className="py-2 text-right text-sm">Disc%</th>
-              <th className="py-2 text-right text-sm">Tax</th>
-              <th className="py-2 text-right text-sm">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sale.items.map((item, idx) => (
-              <tr key={idx} className="border-b border-gray-100">
-                <td className="py-2 text-sm text-gray-500">{idx + 1}</td>
-                <td className="py-2">
-                  <p className="text-sm font-medium">{item.name}</p>
-                  <p className="text-xs text-gray-400">{item.sku}</p>
-                </td>
-                <td className="py-2 text-center text-xs text-gray-500">{item.hsnCode || '-'}</td>
-                <td className="py-2 text-right text-sm">{item.quantity} {item.unit}</td>
-                <td className="py-2 text-right text-sm">₹{item.rate.toFixed(2)}</td>
-                <td className="py-2 text-right text-sm">{item.discount}%</td>
-                <td className="py-2 text-right text-xs text-gray-500">{item.gstRate}%</td>
-                <td className="py-2 text-right text-sm font-medium">₹{item.total.toFixed(2)}</td>
+            <thead>
+              <tr className="border-b-2 border-gray-800">
+                <th className="py-2 text-left text-sm">#</th>
+                <th className="py-2 text-left text-sm">Description</th>
+                <th className="py-2 text-center text-sm">HSN</th>
+                <th className="py-2 text-right text-sm">Qty</th>
+                <th className="py-2 text-right text-sm">Rate</th>
+                <th className="py-2 text-right text-sm">Disc%</th>
+                <th className="py-2 text-right text-sm">Tax</th>
+                <th className="py-2 text-right text-sm">Amount</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sale.items.map((item, idx) => (
+                <tr key={idx} className="border-b border-gray-100">
+                  <td className="py-2 text-sm text-gray-500">{idx + 1}</td>
+                  <td className="py-2">
+                    <p className="text-sm font-medium">{item.name}</p>
+                    <p className="text-xs text-gray-400">{item.sku}</p>
+                  </td>
+                  <td className="py-2 text-center text-xs text-gray-500">{item.hsnCode || '-'}</td>
+                  <td className="py-2 text-right text-sm">{item.quantity} {item.unit}</td>
+                  <td className="py-2 text-right text-sm">₹{item.rate.toFixed(2)}</td>
+                  <td className="py-2 text-right text-sm">{item.discount}%</td>
+                  <td className="py-2 text-right text-xs text-gray-500">{item.gstRate}%</td>
+                  <td className="py-2 text-right text-sm font-medium">₹{item.total.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
         {/* Totals */}
