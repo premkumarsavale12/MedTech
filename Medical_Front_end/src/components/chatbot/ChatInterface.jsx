@@ -73,7 +73,8 @@ const FormattedMessage = ({ content }) => {
       })}
     </div>
   );
-};
+}; 
+
 
 const ChatInterface = forwardRef(({ compact = false }, ref) => {
   const { user } = useAuth();
